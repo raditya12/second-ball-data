@@ -81,8 +81,9 @@ function daftar() {
   const H = [...new Set(P.filter(m => !saring.lg || m.lg === saring.lg).map(m => kunciHari(m.start)))]; if (saring.hari && !H.includes(saring.hari)) saring.hari = ""; if (saring.lg && !ada.includes(saring.lg)) saring.lg = "";
   const L = tampil(), jml = h => P.filter(m => (!saring.lg || m.lg === saring.lg) && (!h || kunciHari(m.start) === h)).length, hariIni = kunciHari(Date.now());
   const chip = (h, a, b) => `<button data-hari="${h}" aria-pressed="${saring.hari === h}"><b>${a}</b><small>${b}</small></button>`;
-  let h = `<h1 class="tsb">Laga sepekan ini</h1><div class="hari" role="group" aria-label="Pilih hari">${chip("", "Sepekan", `${jml("")} laga`)}${H.map(k => { const d = new Date(k + "T05:00:00Z"); return chip(k, k === hariIni ? "Hari ini" : fPdk.format(d), `${jml(k)} laga`); }).join("")}</div>
-  <div class="saring"><select id="sLg" aria-label="Liga"><option value="">Semua liga</option>${ada.map(l => `<option value="${l}">${LIGA[l]}</option>`).join("")}</select><div class="tab dua" role="group" aria-label="Bentuk daftar">${[["kartu", "Kartu"], ["tabel", "Tabel"]].map(([k, t]) => `<button data-bentuk="${k}" aria-pressed="${bentuk === k}">${t}</button>`).join("")}</div></div>`;
+  let h = `<h1 class="tsb">Laga sepekan ini</h1><div class="rlT" role="group" aria-label="Liga">${[["", "Semua liga"], ...ada.map(l => [l, LIGA[l]])].map(([l, t]) => `<button data-lgl="${l}" aria-pressed="${l === saring.lg}"><span class="${l ? "" : "smL"}"><img src="${l ? `/s/logo/liga_${l}.png` : "/s/ikon.svg"}" alt=""></span>${t}</button>`).join("")}</div>
+  <div class="atP atL"><div class="wkP hrQ"><h3>Hari laga</h3><div role="group" aria-label="Pilih hari" style="--n:${H.length + 1}">${chip("", "Sepekan", `${jml("")} laga`)}${H.map(k => { const d = new Date(k + "T05:00:00Z"); return chip(k, k === hariIni ? "Hari ini" : fPdk.format(d), `${jml(k)} laga`); }).join("")}</div></div>
+  <div class="hsW rgT"><h3>Tampilan</h3><div role="group" aria-label="Bentuk daftar">${[["kartu", "Kartu"], ["tabel", "Tabel"]].map(([k, t]) => `<button data-bentuk="${k}" aria-pressed="${bentuk === k}"><b>${t}</b></button>`).join("")}</div></div></div>`;
   const jalan = Object.values(D.liga).flatMap(l => l.matches).filter(m => { const u = umur(m.start); return u >= 0 && u < 2.2; }).length, W_ = L.map(m => m.waktu).sort(), basi = L.filter(m => new Date(m.start) - Date.now() < 864e5 && umur(m.waktu) > 24).length;
   if (jalan) h += `<a class="panel jalan" href="#/riwayat"><b><i class="denyut"></i>${jalan} laga sudah mulai</b><span>Lihat skor dan prediksinya ›</span></a>`;
   if (basi) h += `<p class="awas">Peluang ${basi} laga dalam 24 jam ke depan dihitung lebih dari sehari lalu. Pembaruannya otomatis tiap hari.</p>`;
@@ -100,13 +101,12 @@ function daftar() {
   h += (hari ? "</div>" : "") + (W_.length ? `<p class="catat kakiO">Peluang diperbarui otomatis. Terakhir ${waktu(W_.at(-1))} WIB${W_[0] !== W_.at(-1) ? `, yang paling lama ${waktu(W_[0])} WIB` : ""}. Peluang bukan kepastian.</p>` : "");
   const ada_ = isi.querySelector(".panggung ~ .bawah");
   if (ada_) ada_.innerHTML = h; else { isi.innerHTML = panggung(0) + `<div class="bawah">${h}</div>`; Stadion.pasang("atas", isi.querySelector(".panggung[data-h]")); }
-  $("sLg").value = saring.lg; $("sLg").onchange = e => { saring.lg = e.target.value; daftar(); };
 }
 isi.addEventListener("click", e => {
-  const b = e.target.closest("[data-geser],[data-hari],[data-bentuk],[data-urut]"); if (!b) return; const d = b.dataset;
+  const b = e.target.closest("[data-geser],[data-lgl],[data-hari],[data-bentuk],[data-urut]"); if (!b) return; const d = b.dataset;
   if (d.geser) return geserPanggung(+d.geser);
-  if (d.hari != null) saring.hari = d.hari; else if (d.bentuk) { bentuk = d.bentuk; try { localStorage.setItem("bentuk", bentuk); } catch { } } else urutan = { k: d.urut, naik: urutan.k === d.urut ? !urutan.naik : d.urut === "jam" || d.urut === "laga" };
-  const pilih = Object.entries(d)[0], x = isi.querySelector(".hari")?.scrollLeft, y = isi.querySelector(".tb")?.scrollLeft; daftar(); isi.querySelector(".hari").scrollLeft = x; if (y && $("isi").querySelector(".tb")) isi.querySelector(".tb").scrollLeft = y;
+  if (d.lgl != null) saring.lg = d.lgl; else if (d.hari != null) saring.hari = d.hari; else if (d.bentuk) { bentuk = d.bentuk; try { localStorage.setItem("bentuk", bentuk); } catch { } } else urutan = { k: d.urut, naik: urutan.k === d.urut ? !urutan.naik : d.urut === "jam" || d.urut === "laga" };
+  const pilih = Object.entries(d)[0], GS = [".bawah .rlT", ".hrQ>div", ".tb"], x = GS.map(k => isi.querySelector(k)?.scrollLeft); daftar(); GS.forEach((k, i) => { const e = isi.querySelector(k); if (e && x[i]) e.scrollLeft = x[i]; });
   isi.querySelector(`[data-${pilih[0]}="${pilih[1]}"]`)?.focus({ preventScroll: true });
 });
 addEventListener("keydown", e => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (n && scrollY < 200 && isi.querySelector(".panggung .panah") && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName) && !e.altKey && !e.ctrlKey && !e.metaKey) geserPanggung(n); });
@@ -116,11 +116,11 @@ const form = (t, n = 5) => t.l5.slice(-n).map(x => `<span class="f ${x.h}" title
 const ST5 = [["sh", "Tembakan"], ["sot", "Tepat sasaran"], ["ck", "Corner"], ["xg", "Peluang gol (xG)"], ["fl", "Pelanggaran"], ["kk", "Kartu kuning"], ["km", "Kartu merah"]];
 // nama di data hasil laga -> logo. E0/E1 digabung karena ada promosi/degradasi; tanpa logo = inisial
 let petaCsv = null;
-function logoCsv(lg, csv) {
+function klubCsv(lg, csv) {
   petaCsv ??= new Map(Object.entries(D.tim).map(([k, t]) => { const [l, n] = k.split("|"); return [`${l}|${t.csv}`, [l, n]]; }));
-  const [l, n] = (lg === "E1" ? ["E1", "E0"] : lg === "E0" ? ["E0", "E1"] : [lg]).map(x => petaCsv.get(`${x}|${csv}`)).find(Boolean) || [lg, csv];
-  return lencana({ lg: l, home: n, away: n }, "home");
+  return (lg === "E1" ? ["E1", "E0"] : lg === "E0" ? ["E0", "E1"] : [lg]).map(x => petaCsv.get(`${x}|${csv}`)).find(Boolean) || [lg, csv];
 }
+function logoCsv(lg, csv) { const [l, n] = klubCsv(lg, csv); return lencana({ lg: l, home: n, away: n }, "home"); }
 function lima(t, nama, sisi, aktif, lg) {
   const L = t.l5.slice(-5).reverse(), dua = v => v ? `<b>${v[0]}</b><i>${v[1]}</i>` : "<b>–</b>";
   const rata = k => { const x = L.map(l => l.st?.[k]).filter(Boolean); return x.length ? [0, 1].map(i => des(x.reduce((s, v) => s + v[i], 0) / x.length, 1)) : null; };
@@ -213,14 +213,18 @@ let sarW = { ...SARW0 };
 const tabRiwayat = k => `<div class="tab dua">${[["riwayat", "Per laga"], ["rapor", "Akurasi"]].map(([x, t]) => `<a href="#/${x}" ${x === k ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</div>`;
 const kepalaW = (k, j, t) => `<header class="kpW"><div><h1>${j}</h1><p class="sub">${t}</p></div>${tabRiwayat(k)}</header>`;
 const JENIS_W = [["menang", "Hasil laga"], ["gol", "Jumlah gol"]];
-const FILTER_W = [["wCari", "cari"], ["wLg", "lg"], ["wHari", "hari"], ["wStatus", "status"], ["wJenis", "jenis"]];
+const FILTER_W = [["wCari", "cari"], ["wStatus", "status"]];
 const HASIL_W = [["", "Semua"], ["+", "Benar"], ["-", "Meleset"]];
+const nilaiW = (L, j) => [...L].sort((a, b) => a.start.localeCompare(b.start)).filter(m => m.pick[j]).map(m => [m, Riwayat.nilai(m.pick[j], ...m.skor)]);      // dari yang paling lama
+const pitaW = X => X.map(([m, x]) => `<i class="${HASIL(x)[0]}" title="${esc(`${m.home} ${m.skor[0]}-${m.skor[1]} ${m.away}: ${HASIL(x)[1]}`)}"></i>`).join("");
+// kartu jenis prediksi: sekaligus pilihan dan ringkasan rekornya
+const kartuJ = L => JENIS_W.map(([k, t]) => { const r = Riwayat.rekap(L, k); return `<button data-jw="${k}" aria-pressed="${k === sarW.jenis}"><em>${r.n ? `<span class="M">${r.menang} benar</span> <span class="K">${r.kalah} meleset</span>` : "Belum ada hasil"}</em><span class="dtW" aria-hidden="true">${pitaW(nilaiW(L, k).slice(-14))}</span><b>${t}</b><small>${r.n ? `${pc(r.menang / r.n)} benar` : "–"}</small></button>`; }).join("");
 // tiga kotak ringkasan; mengikuti liga, waktu, dan jenis perkiraan yang dipilih
 function kotakW(L) {
   const r = Riwayat.rekap(L, sarW.jenis), nama = JENIS_W.find(([k]) => k === sarW.jenis)[1], bd = Riwayat.banding(L), kosong = "<p class=\"catat\">Belum ada laga selesai di pilihan ini.</p>";
-  const X = [...L].sort((a, b) => a.start.localeCompare(b.start)).filter(m => m.pick[sarW.jenis]).map(m => [m, Riwayat.nilai(m.pick[sarW.jenis], ...m.skor)]).slice(-72), bar = (t, x) => `<div class="bs"><span>${t}</span><i><u style="width:${x / bd.n * 100}%"></u></i><b>${x}/${bd.n}</b></div>`;
+  const X = nilaiW(L, sarW.jenis).slice(-72), bar = (t, x) => `<div class="bs"><span>${t}</span><i><u style="width:${x / bd.n * 100}%"></u></i><b>${x}/${bd.n}</b></div>`;
   return `<div class="srt"><section class="panel sr"><h2>${nama}<small>${r.n} laga selesai</small></h2>${r.n ? `<p class="rkA"><b class="hit">${r.menang}</b><span>benar, ${r.kalah} meleset</span></p><div class="bs satu"><i class="tk2"><u style="width:${r.menang / r.n * 100}%"></u><em style="left:${r.p / r.n * 100}%"></em></i></div><p class="catat">Garis putih = yang diharapkan model, ${des(r.p, 1)} benar.${r.n < 100 ? " Laganya masih sedikit, belum bisa disimpulkan." : ""}</p>` : kosong}</section>
-  <section class="panel sr"><h2>Laga demi laga<small>terbaru di akhir</small></h2>${X.length ? `<div class="pita" role="img" aria-label="${r.menang} benar, ${r.kalah} meleset">${X.map(([m, x]) => `<i class="${HASIL(x)[0]}" title="${esc(`${m.home} ${m.skor[0]}-${m.skor[1]} ${m.away}: ${HASIL(x)[1]}`)}"></i>`).join("")}</div><p class="leg"><span><i class="M"></i>Benar</span><span><i class="K"></i>Meleset</span></p>` : kosong}</section>
+  <section class="panel sr"><h2>Laga demi laga<small>terbaru di akhir</small></h2>${X.length ? `<div class="pita" role="img" aria-label="${r.menang} benar, ${r.kalah} meleset">${pitaW(X)}</div><p class="leg"><span><i class="M"></i>Benar</span><span><i class="K"></i>Meleset</span></p>` : kosong}</section>
   <section class="panel sr"><h2>Pasar atau statistik?<small>siapa lebih sering benar</small></h2>${bd.n ? bar("Angka pasar", bd.odds) + bar("Statistik tim", bd.stat) : "<p class=\"catat\">Belum ada laga yang punya kedua perkiraan.</p>"}<p class="catat">Situs ini memakai angka pasar. Di uji 13.891 laga lama, benarnya 53,4% lawan 52,2%.</p></section></div>`;
 }
 const barisW = m => {
@@ -247,18 +251,22 @@ async function riwayat(ambil) {
   // kotak filter dibuat sekali dan tidak ikut digambar ulang, supaya ketikan & papan ketik HP tidak terputus
   const opsi = o => o.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
   if (!$("wHasil")) {
-    isi.innerHTML = `<div class="alat rwy">${kepalaW("riwayat", "Riwayat prediksi", "Prediksi dikunci sebelum laga mulai dan tidak diubah lagi. Yang meleset tetap ditampilkan.")}<div id="wRingkas"></div>
-    <div class="bar"><div class="b1"><div class="tab wl" role="group" aria-label="Hasil prediksi">${HASIL_W.map(([v, t]) => `<button data-hasil="${v}">${t} <b></b></button>`).join("")}</div><label class="cr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5"/></svg><input id="wCari" type="search" placeholder="Cari tim" aria-label="Cari tim" autocomplete="off" enterkeyhint="search"></label></div>
-    <div class="b2"><label class="ph"><small>Liga</small><select id="wLg" aria-label="Liga"></select></label><label class="ph"><small>Waktu</small><select id="wHari" aria-label="Waktu">${opsi([["1", "24 jam terakhir"], ["7", "7 hari terakhir"], ["30", "30 hari terakhir"], ["0", "Semua waktu"]])}</select></label><label class="ph"><small>Status</small><select id="wStatus" aria-label="Status laga">${opsi([["", "Semua status"], ["main", "Sedang main"], ["selesai", "Selesai"], ["tunggu", "Menunggu skor"], ["batal", "Ditunda / batal"]])}</select></label><label class="ph"><small>Perkiraan</small><select id="wJenis" aria-label="Benar atau meleset dilihat dari">${opsi(JENIS_W)}</select></label></div></div><div id="wHasil"></div></div>`;
+    isi.innerHTML = `<div class="alat rwy rwP">${kepalaW("riwayat", "Riwayat prediksi", "Prediksi dikunci sebelum laga mulai dan tidak diubah lagi. Yang meleset tetap ditampilkan.")}<div class="rlT" id="wRel" role="group" aria-label="Liga"></div><div class="jnP j4 j2" id="wJenis" role="group" aria-label="Benar atau meleset dilihat dari"></div>
+    <div class="atP"><div class="wkP"><h3>Waktu laga</h3><div role="group" aria-label="Waktu laga">${[["1", "24 jam"], ["7", "7 hari"], ["30", "30 hari"], ["0", "Semua"]].map(([k, t]) => `<button data-hw="${k}"><b>${t}</b><small></small></button>`).join("")}</div></div>
+    <div class="hsW"><h3>Hasil prediksi</h3><div role="group" aria-label="Hasil prediksi">${HASIL_W.map(([v, t]) => `<button data-hasil="${v}"><b></b><small>${t}</small></button>`).join("")}</div></div>
+    <div class="crW"><label class="cr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5"/></svg><input id="wCari" type="search" placeholder="Cari tim" aria-label="Cari tim" autocomplete="off" enterkeyhint="search"></label><label class="ph"><small>Status</small><select id="wStatus" aria-label="Status laga">${opsi([["", "Semua status"], ["main", "Sedang main"], ["selesai", "Selesai"], ["tunggu", "Menunggu skor"], ["batal", "Ditunda / batal"]])}</select></label></div></div><div id="wRingkas"></div><div id="wHasil"></div></div>`;
     for (const [i, k] of FILTER_W) $(i).oninput = e => { sarW[k] = e.target.value; riwayat(); };
-    isi.querySelectorAll("[data-hasil]").forEach(b => b.onclick = () => { sarW.hasil = b.dataset.hasil; riwayat(); });
-    isi.onclick = e => { const t = e.target.closest("[data-filter]"); if (t) { sarW = t.dataset.filter === "waktu" ? { ...sarW, hari: "0" } : { ...SARW0 }; riwayat(); } };
+    isi.querySelector(".rwP").onclick = e => { const b = e.target.closest("[data-filter],[data-hasil],[data-jw],[data-lgw],[data-hw]"); if (!b) return; const d = b.dataset;
+      if (d.filter) sarW = d.filter === "waktu" ? { ...sarW, hari: "0" } : { ...SARW0 }; else for (const [k, v] of [["hasil", d.hasil], ["jenis", d.jw], ["lg", d.lgw], ["hari", d.hw]]) if (v != null) sarW[k] = v;
+      riwayat(); };
   }
-  const oLg = opsi([["", "Semua liga"], ...ada.map(l => [l, LIGA[l]])]); if ($("wLg").dataset.isi !== ada.join()) { $("wLg").innerHTML = oLg; $("wLg").dataset.isi = ada.join(); }
   for (const [i, k] of FILTER_W) { if ($(i).value !== sarW[k]) $(i).value = sarW[k]; $(i).classList.toggle("pakai", sarW[k] !== SARW0[k]); }
+  const ganti = (id, x, k) => { const e = $(id); if (e.isiLama === x) return; const f = k && e.contains(document.activeElement) ? document.activeElement.dataset[k] : null, g = e.scrollLeft; e.innerHTML = x; e.isiLama = x; e.scrollLeft = g; if (f != null) e.querySelector(`[data-${k}="${f}"]`)?.focus({ preventScroll: true }); };
+  ganti("wRel", [["", "Semua liga"], ...ada.map(l => [l, LIGA[l]])].map(([l, t]) => `<button data-lgw="${l}" aria-pressed="${l === sarW.lg}"><span class="${l ? "" : "smL"}"><img src="${l ? `/s/logo/liga_${l}.png` : "/s/ikon.svg"}" alt=""></span>${t}</button>`).join(""), "lgw");
+  ganti("wJenis", kartuJ(selesai), "jw"); ganti("wRingkas", kotakW(selesai));
   const jml = HASIL_W.map(([v]) => pilihW(v).length);
-  isi.querySelectorAll("[data-hasil]").forEach((b, i) => { b.setAttribute("aria-pressed", b.dataset.hasil === sarW.hasil); b.lastElementChild.textContent = jml[i]; });
-  const rk = kotakW(selesai); if ($("wRingkas").isiLama !== rk) { $("wRingkas").innerHTML = rk; $("wRingkas").isiLama = rk; }
+  isi.querySelectorAll("[data-hasil]").forEach((b, i) => { b.setAttribute("aria-pressed", b.dataset.hasil === sarW.hasil); b.firstElementChild.textContent = jml[i]; });
+  isi.querySelectorAll("[data-hw]").forEach(b => { b.setAttribute("aria-pressed", b.dataset.hw === sarW.hari); const n = pilihW("", { hari: b.dataset.hw }).length; b.lastElementChild.textContent = `${n} laga`; });
   const aktif = Object.keys(SARW0).some(k => sarW[k] !== SARW0[k]), lain = L.length || sarW.hari === "0" ? 0 : pilihW(sarW.hasil, { hari: "0" }).length;
   let h = `<div class="jdl"><span role="status">${L.length} laga</span>${aktif ? `<button class="tautan" data-filter="hapus">Hapus filter</button>` : ""}</div>`;
   if (SK.lengkap === false) h += `<p class="awas">Sebagian skor belum bisa diambil. Prediksinya tetap tersimpan.</p>`;

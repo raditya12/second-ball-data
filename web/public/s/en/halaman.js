@@ -25,10 +25,10 @@ function barisQ({ m, q, r }, contoh) {
   </article>`;
 }
 const semuaQ = () => sepekan().flatMap(m => m.garis.map(q => ({ m, q, r: Alat.riwayat(q, tim(m, "home"), tim(m, "away"), D.h2h?.[m.id]) })));
-function saringQ() {
-  const t = cr.teks.trim().toLowerCase(), f = URUTQ[cr.urut][1];
-  return semuaQ().filter(({ m, q }) => JENISQ[cr.mk](q) && q.p >= cr.min && (!cr.lg || m.lg === cr.lg) && (!cr.hari || kunciHari(m.start) === cr.hari) && (!cr.fav || bintang.has(idPilihan(m, q))) && (!t || `${m.home} ${m.away}`.toLowerCase().includes(t))).sort((a, b) => f(b) - f(a) || b.q.p - a.q.p || a.m.start.localeCompare(b.m.start));
-}
+const saringQ = (Q, x) => {
+  const c = { ...cr, ...x }, t = c.teks.trim().toLowerCase();
+  return Q.filter(({ m, q }) => JENISQ[c.mk](q) && q.p >= c.min && (!c.lg || m.lg === c.lg) && (!c.hari || kunciHari(m.start) === c.hari) && (!c.fav || bintang.has(idPilihan(m, q))) && (!t || `${m.home} ${m.away}`.toLowerCase().includes(t)));
+};
 function kotakQ() {
   const brs = (m, s, a, b, c) => `<a href="#/m/${esc(m.id)}" data-m="${esc(m.id)}">${s ? lencana(m, s) : `<span class="dua">${lencana(m, "home")}${lencana(m, "away")}</span>`}<span><strong>${a}</strong><small>${b}</small></span><b>${c}</b></a>`;
   const kotak = (j, k, X) => X.length ? `<section class="panel sr"><h2>${j}<small>${k}</small></h2>${X.join("")}</section>` : "", P = sepekan(), satu = (X, k) => { const s = new Set(); return X.filter(x => !s.has(k(x)) && s.add(k(x))).slice(0, 4); };
@@ -37,16 +37,40 @@ function kotakQ() {
   const C = P.map(m => { const g = D.gerak[m.id]; if (!g || g.length < 2) return null; const d = [1, 2, 3].map(i => g.at(-1)[i] - g[0][i]), i = d[0] >= d[2] ? 0 : 2; return [m, i, d[i], g[0][i + 1], g.at(-1)[i + 1]]; }).filter(x => x && x[2] >= .01).sort((a, b) => b[2] - a[2]).slice(0, 4).map(([m, i, d, a, b]) => brs(m, i ? "away" : "home", esc(m[i ? "away" : "home"]), `chance to win ${pc(a)} to ${pc(b)}`, `+${pc(d, 1)}`));
   return `<div class="srt">${kotak("Best records", "last 10 matches", A)}${kotak("Scoring freely", "last 5 matches", B)}${kotak("Chances rising", "since first worked out", C)}</div>`;
 }
+// gambar kecil di kartu jenis statistik
+const bolaJ = (x, y, r) => `<g class="bl"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><path d="M${x} ${y - r * .46}l${r * .44} ${r * .32}-${r * .17} ${r * .52}h-${r * .54}l-${r * .17}-${r * .52}z" fill="#0b1129"/></g>`;
+const GBR_Q = {
+  semua: `<path d="M8 58V40M26 58V24M44 58V33" class="ti"/><path d="M60 58V14" class="pn"/>${bolaJ(80, 24, 11)}`,
+  hasil: `<path d="M34 16h28v14a14 14 0 0 1-28 0zM34 20H22c0 10 5 15 13 16M62 20h12c0 10-5 15-13 16M48 44v12M36 60h24" class="tk"/>`,
+  gol: `<path d="M4 36H92" class="gr"/><path d="M80 25V10m-6 6l6-6 6 6M80 47v15m-6-6l6 6 6-6" class="pn"/>${bolaJ(38, 20, 14)}`,
+  btts: `<path d="M4 50H92" class="gr"/>${bolaJ(30, 32, 14)}${bolaJ(66, 32, 14)}`,
+};
+const JENIS_Q = [["semua", "All", "Every type of stat"], ["hasil", "Result", "Win, draw or avoid defeat"], ["gol", "Goals", "How many goals there are"], ["btts", "Both score", "Both teams find the net"]];
 function pencari(ulang) {
-  const P = sepekan(), ada = [...new Set(P.map(m => m.lg))].sort((a, b) => Object.keys(LIGA).indexOf(a) - Object.keys(LIGA).indexOf(b)), H = [...new Set(P.map(m => kunciHari(m.start)))], ops = (L, v) => L.map(([k, t]) => `<option value="${k}" ${String(v) === String(k) ? "selected" : ""}>${t}</option>`).join("");
-  const X = saringQ(), daftarQ = `<div class="jdl"><span role="status">${jm(X.length, "stat")}</span>${X.length ? `<button class="tautan" id="salinQ">Copy list</button>` : ""}</div>${X.slice(0, cr.n).map(x => barisQ(x)).join("") || `<p class="kosong">${cr.fav ? "Nothing saved yet. Tap the star next to a stat." : "Nothing matches. Try loosening the filters."}</p>`}${X.length > cr.n ? `<button class="btn polos" id="lagiQ">Show ${Math.min(25, X.length - cr.n)} more</button>` : ""}
+  const Q = semuaQ(), P = sepekan(), ada = [...new Set(P.map(m => m.lg))].sort((a, b) => Object.keys(LIGA).indexOf(a) - Object.keys(LIGA).indexOf(b)), H = [...new Set(P.map(m => kunciHari(m.start)))], f = URUTQ[cr.urut][1];
+  if (cr.lg && !ada.includes(cr.lg)) cr.lg = ""; if (cr.hari && !H.includes(cr.hari)) cr.hari = "";
+  const X = saringQ(Q).sort((a, b) => f(b) - f(a) || b.q.p - a.q.p || a.m.start.localeCompare(b.m.start)), daftarQ = `<div class="jdl"><span role="status">${jm(X.length, "stat")}</span>${X.length ? `<button class="tautan" id="salinQ">Copy list</button>` : ""}</div>${X.slice(0, cr.n).map(x => barisQ(x)).join("") || `<p class="kosong">${cr.fav ? "Nothing saved yet. Tap the star next to a stat." : "Nothing matches. Try loosening the filters."}</p>`}${X.length > cr.n ? `<button class="btn polos" id="lagiQ">Show ${Math.min(25, X.length - cr.n)} more</button>` : ""}
   <p class="catat">Chance is the forecast for this match. Head to head, this season and last 10 only count past matches and do not change the chance. For goals, both teams' matches are combined.</p>`;
-  if (ulang) { $("hasilQ").innerHTML = daftarQ; isi.querySelectorAll("[data-mk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mk === cr.mk)); $("favQ").setAttribute("aria-pressed", cr.fav); }
-  else isi.innerHTML = `<div class="alat"><h1>Stat finder</h1><p class="sub">Search this week's matches and see how often each outcome happened before.</p>${kotakQ()}
-  <div class="bar"><div class="b1"><div class="tab empat" role="group" aria-label="Type of stat">${[["semua", "All"], ["hasil", "Result"], ["gol", "Goals"], ["btts", "Both score"]].map(([k, t]) => `<button data-mk="${k}" aria-pressed="${cr.mk === k}">${t}</button>`).join("")}</div><label class="cr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5"/></svg><input id="cQ" type="search" placeholder="Search a team" value="${esc(cr.teks)}" aria-label="Search a team"></label><button id="favQ" class="btn polos" aria-pressed="${cr.fav}">Saved</button></div>
-  <div class="b2"><label class="ph"><small>League</small><select id="lgQ" aria-label="League">${ops([["", "All leagues"], ...ada.map(l => [l, LIGA[l]])], cr.lg)}</select></label><label class="ph"><small>Day</small><select id="hrQ" aria-label="Day">${ops([["", "All week"], ...H.map(k => [k, fPdk.format(new Date(k + "T12:00:00"))])], cr.hari)}</select></label><label class="ph"><small>Chance</small><select id="minQ" aria-label="Minimum chance">${ops([[0, "Any chance"], [.5, "50%+ chance"], [.6, "60%+ chance"], [.7, "70%+ chance"]], cr.min)}</select></label><label class="ph"><small>Sort by</small><select id="urQ" aria-label="Sort by">${ops(Object.entries(URUTQ).map(([k, v]) => [k, v[0]]), cr.urut)}</select></label></div></div><div id="hasilQ">${daftarQ}</div></div>`;
+  if (!ulang) isi.innerHTML = `<div class="alat pcQ"><h1>Stat finder</h1><p class="sub">Search this week's matches and see how often each outcome happened before.</p>${kotakQ()}
+  <div class="rlT" role="group" aria-label="League">${[["", "All leagues"], ...ada.map(l => [l, LIGA[l]])].map(([l, t]) => `<button data-lq="${l}"><span class="${l ? "" : "smL"}"><img src="${l ? `/s/logo/liga_${l}.png` : "/s/ikon.svg"}" alt=""></span>${t}</button>`).join("")}</div>
+  <div class="jnP j4 jQ" role="group" aria-label="Type of stat">${JENIS_Q.map(([k, t, x]) => `<button data-mk="${k}"><svg viewBox="0 0 96 72" aria-hidden="true">${GBR_Q[k]}</svg><b>${t}</b><small>${x}</small><em></em></button>`).join("")}</div>
+  <div class="atP"><div class="wkP hrQ"><h3>Match day</h3><div role="group" aria-label="Match day" style="--n:${H.length + 1}">${[["", "All week"], ...H.map(k => [k, fPdk.format(new Date(k + "T12:00:00"))])].map(([k, t]) => `<button data-hq="${k}"><b>${t}</b><small></small></button>`).join("")}</div></div>
+  <div class="gsP"><h3><label for="nQ">Minimum chance</label></h3><input id="nQ" type="text" inputmode="numeric"><input id="gQ" type="range" min="0" max="0.95" step="0.05" aria-label="Slide to set minimum chance"><p><span>0%</span><span>95%</span></p></div>
+  <div class="crW"><label class="cr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5"/></svg><input id="cQ" type="search" placeholder="Search a team" value="${esc(cr.teks)}" aria-label="Search a team" autocomplete="off" enterkeyhint="search"></label><label class="ph"><small>Sort by</small><select id="urQ" aria-label="Sort by">${Object.entries(URUTQ).map(([k, v]) => `<option value="${k}" ${k === cr.urut ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label></div>
+  <button id="favQ" class="fvQ">${BINTANG}<b></b><small>Saved</small></button></div><div id="hasilQ"></div></div>`;
+  // tombolnya tetap, hanya angka dan tandanya yang berganti: ketikan dan geseran tidak terputus
+  $("hasilQ").innerHTML = daftarQ; $("favQ").setAttribute("aria-pressed", cr.fav); $("favQ").querySelector("b").textContent = Q.filter(({ m, q }) => bintang.has(idPilihan(m, q))).length;
+  const tanda = (a, v, g) => isi.querySelectorAll(`[data-${a}]`).forEach(b => { b.setAttribute("aria-pressed", b.dataset[a] === v); g?.(b, b.dataset[a]); });
+  tanda("lq", cr.lg); tanda("mk", cr.mk, (b, k) => { b.lastElementChild.textContent = jm(saringQ(Q, { mk: k }).length, "stat"); });
+  tanda("hq", cr.hari, (b, k) => { b.lastElementChild.textContent = jm(new Set(saringQ(Q, { hari: k }).map(x => x.m.id)).size); });
+  if (document.activeElement !== $("nQ")) $("nQ").value = pc(cr.min); $("gQ").value = cr.min; $("gQ").style.setProperty("--v", `${Math.min(1, cr.min / .95) * 100}%`);
   const ubah = x => { cr = { ...cr, n: 25, ...x }; pencari(true); };
-  if (!ulang) { $("cQ").oninput = e => ubah({ teks: e.target.value }); $("lgQ").onchange = e => ubah({ lg: e.target.value }); $("hrQ").onchange = e => ubah({ hari: e.target.value }); $("minQ").onchange = e => ubah({ min: +e.target.value }); $("urQ").onchange = e => ubah({ urut: e.target.value }); $("favQ").onclick = () => ubah({ fav: !cr.fav }); isi.querySelectorAll("[data-mk]").forEach(b => b.onclick = () => ubah({ mk: b.dataset.mk })); }
+  if (!ulang) {
+    $("cQ").oninput = e => ubah({ teks: e.target.value }); $("urQ").onchange = e => ubah({ urut: e.target.value }); $("favQ").onclick = () => ubah({ fav: !cr.fav });
+    for (const [a, k] of [["mk", "mk"], ["lq", "lg"], ["hq", "hari"]]) isi.querySelectorAll(`[data-${a}]`).forEach(b => b.onclick = () => ubah({ [k]: b.dataset[a] }));
+    $("gQ").oninput = e => { $("nQ").value = pc(+e.target.value); e.target.style.setProperty("--v", `${e.target.value / .95 * 100}%`); }; $("gQ").onchange = e => ubah({ min: +e.target.value });
+    $("nQ").onchange = e => { const v = parseInt(e.target.value, 10); ubah({ min: v >= 0 && v <= 99 ? v / 100 : cr.min }); e.target.value = pc(cr.min); };
+  }
   if ($("lagiQ")) $("lagiQ").onclick = () => ubah({ n: cr.n + 25 });
   if ($("salinQ")) $("salinQ").onclick = async e => { const b = e.target; try { await navigator.clipboard.writeText(X.slice(0, cr.n).map(({ m, q, r }) => `${m.home} vs ${m.away}: ${q.pick} | ${pc(q.p)} chance | last 10: ${r.l10.x}/${r.l10.n}`).join("\n")); b.textContent = "Copied"; } catch { b.textContent = "Copy failed"; } };
 }
@@ -125,11 +149,28 @@ const nilaiT = (v, k) => v == null ? "–" : KOLT[k][1] === "%" ? pc(v) : des(v,
 // peringkat di liga (1 = terbaik) dan panjang bar (terbaik = penuh)
 const urutT = (L, x, k) => { const a = KOLT[k][2], V = L.map(y => y[k]).filter(v => v != null); if (x[k] == null) return null; const lo = Math.min(...V), hi = Math.max(...V), p = hi > lo ? (x[k] - lo) / (hi - lo) : 1; return [V.filter(v => (v - x[k]) * a > 1e-9).length + 1, a < 0 ? 1 - p : p]; };
 const duoT = n => ({ lg: dt.lg, home: n, away: n });
+// popup satu laga dari 5 laga terakhir (dibuka dari huruf M/S/K di tabel dan profil)
+const formT = (t, n) => { const L = t.l5.slice(-5); return L.map((l, i) => `<button class="f ${l.h}" data-lm="${i}" data-nm="${esc(n)}" aria-haspopup="dialog" aria-label="${esc(`${n} ${l.skor} ${klubCsv(dt.lg, l.lawan)[1]}`)}">${HU[l.h]}</button>`).join(""); };
+function bukaLaga(n, i) {
+  let d = $("dlM"); const t = D.tim[`${dt.lg}|${n}`], L = t.l5.slice(-5), l = L[i], w = klubCsv(dt.lg, l.lawan), [a, b] = l.skor.split("-"), kiri = [n, lencana(duoT(n), "home"), a], kanan = [w[1], logoCsv(dt.lg, l.lawan), b], [H, A] = l.kd ? [kiri, kanan] : [kanan, kiri];
+  if (!d) {
+    d = document.createElement("dialog"); d.id = "dlM"; d.setAttribute("aria-labelledby", "lmJ"); document.body.append(d);
+    d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-tutup]")) d.close(); }); addEventListener("hashchange", () => { if (d.open) d.close(); });
+  }
+  const S = ST5.filter(([k]) => l.st?.[k]), f = (k, x) => k === "xg" ? des(x) : x, hasil = { M: `${n} won`, S: "Draw", K: `${w[1]} won` }[l.h];
+  d.innerHTML = `<div class="lmI"><header><h2 id="lmJ">Last 5 matches <span>${esc(n)}</span></h2><button data-tutup aria-label="Close">✕</button></header>
+  <div class="lmP" role="group" aria-label="Choose a match">${L.map((x, k) => `<button data-lp="${k}" aria-pressed="${k === i}"><span class="f ${x.h}">${HU[x.h]}</span><small>${fUtc.format(new Date(x.tgl))}</small></button>`).join("")}</div>
+  <div class="skS" ${klub({ lg: dt.lg, home: H[0], away: A[0] })}><small>${LIGA[dt.lg]} · ${fUtc.format(new Date(l.tgl))}</small><span>${H[1]}<strong>${esc(H[0])}</strong></span><b>${H[2]}-${A[2]}</b><span>${A[1]}<strong>${esc(A[0])}</strong></span></div>
+  <p class="lmH ${l.h}">${esc(hasil)}</p>
+  ${S.length ? `<div class="st5">${S.map(([k, j]) => { const [x, y] = l.kd ? l.st[k] : [l.st[k][1], l.st[k][0]]; return `<div><b>${f(k, x)}</b><span>${j}</span><b>${f(k, y)}</b><i class="${x + y ? "" : "nol"}"><u style="width:${x + y ? x / (x + y) * 100 : 50}%"></u></i></div>`; }).join("")}</div>` : `<p class="catat">No stats for this match yet.</p>`}<p class="catat">League matches only, cups not included.</p></div>`;
+  Gerak.warnai(d); if (!d.open) d.showModal();
+  d.querySelectorAll("[data-lp]").forEach(x => x.onclick = () => { bukaLaga(n, +x.dataset.lp); d.querySelector(`[data-lp="${x.dataset.lp}"]`).focus({ preventScroll: true }); });
+}
 function profilT(L, x) {
   const t = x.t, m = (D.liga[dt.lg]?.matches || []).filter(m => (m.home === x.nama || m.away === x.nama) && new Date(m.start) > new Date()).sort((a, b) => a.start.localeCompare(b.start))[0], G = t.gm.slice(-10), tg = i => Math.max(1, ...G.map(g => Math.min(g[i], 5))) * 9 + 2;
   return `<section class="pft" aria-label="Team profile"><div class="kpT">${lencana(duoT(x.nama), "home")}<div><h2>${esc(x.nama)}</h2><p>${dt.bagian === "musim" && t.pos ? `Ranked ${t.pos[0]} · ` : ""}${x.msk[0]} won, ${x.msk[1]} drawn, ${x.msk[2]} lost</p></div><b class="ppT">${des(x.ppg)}<small>points/match</small></b></div>
   <div class="btT">${["gf", "ga", "xg", "xga", "sot", "ck"].map(k => { const u = urutT(L, x, k); return `<div><span>${KOLT[k][0]}</span><i><u data-g="b${k}" style="width:${u ? Math.max(4, u[1] * 100) : 0}%"></u></i><b>${nilaiT(x[k], k)}</b><small>${u ? `#${u[0]}` : ""}</small></div>`; }).join("")}</div>
-  <div class="glT"><div><h3>Goals, last 10 matches</h3><span class="gT" role="img" aria-label="${G.map(g => `${g[0]}-${g[1]}`).join(", ")}">${G.map(([a, b]) => `<span style="grid-template-rows:${tg(0)}px ${tg(1)}px"><u style="height:${Math.min(a, 5) * 9 + 2}px"></u><s style="height:${Math.min(b, 5) * 9 + 2}px"></s></span>`).join("")}</span><small>Top scored, bottom conceded</small></div><div><h3>Last 5 matches</h3><p class="fmT">${form(t)}</p>${t.tren?.[0] ? `<small>${esc(TRENT[t.tren[0].teks] || t.tren[0].teks)}: ${t.tren[0].n} of ${t.tren[0].dari} matches</small>` : ""}</div></div>
+  <div class="glT"><div><h3>Goals, last 10 matches</h3><span class="gT" role="img" aria-label="${G.map(g => `${g[0]}-${g[1]}`).join(", ")}">${G.map(([a, b]) => `<span style="grid-template-rows:${tg(0)}px ${tg(1)}px"><u style="height:${Math.min(a, 5) * 9 + 2}px"></u><s style="height:${Math.min(b, 5) * 9 + 2}px"></s></span>`).join("")}</span><small>Top scored, bottom conceded</small></div><div><h3>Last 5 matches</h3><p class="fmT">${formT(t, x.nama)}</p>${t.tren?.[0] ? `<small>${esc(TRENT[t.tren[0].teks] || t.tren[0].teks)}: ${t.tren[0].n} of ${t.tren[0].dari} matches</small>` : ""}</div></div>
   ${m ? `<a class="brT" href="#/m/${esc(m.id)}" data-m="${esc(m.id)}"><span>Next match</span><strong>${lencana(m, "home")}${esc(m.home)} vs ${lencana(m, "away")}${esc(m.away)}</strong><span aria-hidden="true">›</span></a>` : ""}</section>`;
 }
 // peta: kanan = lebih banyak mencipta peluang, atas = lebih sedikit memberi peluang
@@ -145,11 +186,12 @@ function dataTim() {
   L.sort((a, b) => (dt.k === "nama" ? a.nama.localeCompare(b.nama) : (a[dt.k] ?? -1) - (b[dt.k] ?? -1)) * (dt.naik ? 1 : -1) || b.gf - b.ga - a.gf + a.ga || a.nama.localeCompare(b.nama));
   const th = (k, t) => `<th aria-sort="${dt.k === k ? dt.naik ? "ascending" : "descending" : "none"}"><button data-kt="${k}">${t}</button></th>`, sel = (x, k) => { const v = x[k], arah = KOLT[k][2], [lo, hi, mn, mx] = batas[k]; if (v == null) return "<td>–</td>"; const b = arah && lo < hi ? (v >= hi ? arah : v <= lo ? -arah : 0) : 0; return `<td class="${b > 0 ? "bagus" : b < 0 ? "jelek" : ""}${dt.k === k ? " pil" : ""}">${nilaiT(v, k)}${dt.k === k ? `<i style="width:${mx > mn ? 12 + (v - mn) / (mx - mn) * 88 : 100}%"></i>` : ""}</td>`; };
   const rata = k => { const v = L.map(x => x[k]).filter(x => x != null); return v.reduce((a, b) => a + b, 0) / v.length; }, x = L.find(x => x.nama === dt.tim), f = document.activeElement?.dataset || {}, geser = isi.querySelector(".tb")?.scrollLeft || 0, geserL = isi.querySelector(".rlT")?.scrollLeft || 0, dulu = new Map([...isi.querySelectorAll("[data-g]")].map(e => [e.dataset.g, e.style.cssText]));
-  isi.innerHTML = `<div class="alat dtm"><h1>Team stats</h1><p class="sub">Pick a league, then tap a team to see its strengths and weaknesses.</p>
+  isi.innerHTML = `<div class="alat dtm"><h1>Team stats</h1><p class="sub">Pick a league, then tap a team to see its strengths and weaknesses. Tap a W, D or L to see the opponent and the score.</p>
   <div class="rlT" role="group" aria-label="League">${ada.map(l => `<button data-lgt="${l}" aria-pressed="${l === dt.lg}"><span><img src="/s/logo/liga_${l}.png" alt=""></span>${LIGA[l]}</button>`).join("")}</div>
   <div class="pgT" ${klub(duoT(dt.tim))}><header><img src="/s/logo/liga_${dt.lg}.png" alt=""><strong>${LIGA[dt.lg]}</strong><dl><div><dt>Goals per match</dt><dd>${des(rata("gf") + rata("ga"))}</dd></div><div><dt>3+ goal matches</dt><dd>${pc(rata("o25"))}</dd></div><div><dt>Both teams score</dt><dd>${pc(rata("btts"))}</dd></div></dl></header>${profilT(L, x)}${petaT(L)}</div>
-  <div class="bar"><div class="b1"><div class="tab empat" role="group" aria-label="Match range">${Object.entries(RENTANG).map(([k, t]) => `<button data-bg="${k}" aria-pressed="${dt.bagian === k}">${t}</button>`).join("")}</div><label class="cr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5"/></svg><input id="cT" type="search" placeholder="Search a team" value="${esc(dt.teks)}" aria-label="Search a team"></label></div></div>
-  <div class="panel gulir tb tt"><table><thead><tr><th>#</th>${th("nama", "Team")}<th>Last 5</th><th>W-D-L</th>${Object.entries(KOLT).map(([k, [t]]) => th(k, t)).join("")}</tr></thead><tbody>${L.map((x, i) => `<tr ${klub(duoT(x.nama))} data-br="${esc(x.nama.toLowerCase())}" class="${x.nama === dt.tim ? "dipilih" : ""}"><td>${i + 1}</td><td><button class="nt" data-tm="${esc(x.nama)}" data-gulir>${lencana(duoT(x.nama), "home")}${esc(x.nama)}</button></td><td class="fmT">${form(x.t)}</td><td>${x.msk.join("-")}</td>${Object.keys(KOLT).map(k => sel(x, k)).join("")}</tr>`).join("")}</tbody></table><p class="kosong" id="ksT" hidden>No team with that name in this league.</p></div>
+  <div class="atP atT"><div class="hsW rgT"><h3>Match range</h3><div role="group" aria-label="Match range">${Object.entries(RENTANG).map(([k, t]) => { const y = x.t[k]; return `<button data-bg="${k}" aria-pressed="${dt.bagian === k}"><b>${t}</b><small>${y?.n ? `${des((3 * y.m + y.s) / y.n)} points/match` : "–"}</small></button>`; }).join("")}</div></div>
+  <div class="crW"><h3>Find a team</h3><label class="cr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5"/></svg><input id="cT" type="search" placeholder="Search a team" value="${esc(dt.teks)}" aria-label="Search a team"></label></div></div>
+  <div class="panel gulir tb tt"><table><thead><tr><th>#</th>${th("nama", "Team")}<th>Last 5</th><th>W-D-L</th>${Object.entries(KOLT).map(([k, [t]]) => th(k, t)).join("")}</tr></thead><tbody>${L.map((x, i) => `<tr ${klub(duoT(x.nama))} data-br="${esc(x.nama.toLowerCase())}" class="${x.nama === dt.tim ? "dipilih" : ""}"><td>${i + 1}</td><td><button class="nt" data-tm="${esc(x.nama)}" data-gulir>${lencana(duoT(x.nama), "home")}${esc(x.nama)}</button></td><td class="fmT">${formT(x.t, x.nama)}</td><td>${x.msk.join("-")}</td>${Object.keys(KOLT).map(k => sel(x, k)).join("")}</tr>`).join("")}</tbody></table><p class="kosong" id="ksT" hidden>No team with that name in this league.</p></div>
   <p class="catat">Figures are averages per league match. Green = best quarter of the league, red = bottom quarter. Home and away use the last 10 matches there, which may include last season. Data updated ${waktu(D.dibuat)} and can lag a few days behind the latest matches.</p></div>`;
   isi.querySelector(".tb").scrollLeft = geser; const rl = isi.querySelector(".rlT"), pl = rl.querySelector("[aria-pressed=true]"); rl.scrollLeft = geserL; if (pl.offsetLeft < rl.scrollLeft || pl.offsetLeft + pl.offsetWidth > rl.scrollLeft + rl.clientWidth) rl.scrollLeft = pl.offsetLeft - 16;
   // logo di peta dan bar bergeser dari posisi lamanya
@@ -159,6 +201,7 @@ function dataTim() {
   isi.querySelectorAll("[data-lgt]").forEach(b => b.onclick = () => ulang({ lg: b.dataset.lgt, tim: "", teks: "" }, `[data-lgt="${b.dataset.lgt}"]`));
   isi.querySelectorAll("[data-bg]").forEach(b => b.onclick = () => ulang({ bagian: b.dataset.bg }, `[data-bg="${b.dataset.bg}"]`));
   isi.querySelectorAll("[data-kt]").forEach(b => b.onclick = () => { const k = b.dataset.kt; ulang({ naik: dt.k === k ? !dt.naik : k === "nama" || KOLT[k][2] < 0, k }, `[data-kt="${k}"]`); });
+  isi.querySelectorAll("[data-lm]").forEach(b => b.onclick = () => bukaLaga(b.dataset.nm, +b.dataset.lm));
   isi.querySelectorAll("[data-tm]").forEach(b => b.onclick = () => { const g = "gulir" in b.dataset; ulang({ tim: b.dataset.tm }, `${g ? ".tt" : ".ptT"} [data-tm="${CSS.escape(b.dataset.tm)}"]`); if (g) isi.querySelector(".pgT").scrollIntoView({ block: "start", behavior: Gerak.diam.matches ? "auto" : "smooth" }); });
 }
 
