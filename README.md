@@ -10,16 +10,30 @@ Football statistics, match chances and simulations for 12 European leagues, in E
 
 | Page | What you get |
 |---|---|
-| Matches | Win, draw and loss chances for every match of the week, with live scores |
+| Matches | Win, draw and loss chances for every match of the week, by league and day, with live scores |
 | Match analysis | Every goal line, the most likely scores, recent form and head to head |
-| Finder | Search an outcome and see how often it happened over the last 10 matches, this season and past meetings |
+| Finder | Search an outcome, set a minimum chance, and see how often it happened over the last 10 matches, this season and past meetings |
 | Simulator | Draw scores from the model's own chances, per league or for a single match in 3D |
-| Teams | Goals, xG, shots, corners and cards, plus a strength map per league |
+| Teams | Goals, xG, shots, corners and cards for the season, last 10, home or away. Hover a recent result for the score, click it for the full match |
 | History | Forecasts locked before kick-off and compared with the final score, misses included |
+
+| Matches | Teams |
+|---|---|
+| ![Matches](docs/matches.png) | ![Teams](docs/teams.png) |
 
 | Match explorer | Simulator |
 |---|---|
 | ![Match explorer](docs/explorer.png) | ![Simulator](docs/simulator.png) |
+
+## Data assistant
+
+The live site also has a private area, opened with an access code, where you can ask about the data in plain language: "Which matches this week are most likely to have lots of goals?" or "Compare these two teams' form".
+
+- **Numbers come from the site.** The language model picks a lookup, the server runs it on the site's own data, and the model words the answer. It does not make or change any forecast.
+- **It says when data is missing**, such as injuries, line-ups or leagues the site does not cover.
+- **Match cards under each answer** show the chances straight from the data, because a language model can still misread a number.
+
+The code for the private area is not part of this repository.
 
 ## How the model works
 
@@ -29,7 +43,7 @@ Football statistics, match chances and simulations for 12 European leagues, in E
 4. **Read every chance from that one table**, so results, goal totals and exact scores never contradict each other.
 5. **Lock the forecast** before kick-off, then grade it afterwards.
 
-This is a statistical model, not machine learning. A machine learning version was tested on the same matches and did not do better.
+The forecasts come from a statistical model, not machine learning. A machine learning version was tested on the same matches and did not do better.
 
 ### Results on past matches
 
