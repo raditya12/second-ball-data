@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env*
+*.txt
+!requirements.txt
+*.pkl
+*.log
+*.csv
+.vercel/
+data/
+ui_lokal/
+node_modules/

@@ -1,0 +1,5 @@
+fastapi==0.166.0
+numpy==2.4.4
+pandas==3.0.2
+scipy==1.17.1
+vercel-blob==0.6.6
