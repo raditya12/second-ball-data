@@ -46,7 +46,8 @@ function panelKuat(m) {
 const semua = () => Object.values(D.liga).flatMap(l => l.matches).filter(m => new Date(m.start) > Date.now()).sort((a, b) => a.start.localeCompare(b.start) || a.lg.localeCompare(b.lg) || a.home.localeCompare(b.home));
 const PEKAN = 7 * 864e5, kunciHari = d => { const x = new Date(d); return [x.getFullYear(), x.getMonth() + 1, x.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
 const sepekan = () => semua().filter(m => new Date(m.start) - Date.now() < PEKAN);
-const tampil = () => sepekan().filter(m => (!saring.lg || m.lg === saring.lg) && (!saring.hari || kunciHari(m.start) === saring.hari));
+const diLiga = m => !saring.lg || (saring.lg === "*" ? Favorit.laga(m) : m.lg === saring.lg);          // "*" = tim favorit
+const tampil = () => sepekan().filter(m => diLiga(m) && (!saring.hari || kunciHari(m.start) === saring.hari));
 const dekat = () => { const L = sepekan(); return L.slice(0, 12); };                          // yang bisa digeser di panggung
 // 10 laga terakhir: tinggi batang = jumlah gol, hijau = over 2.5
 const batang = t => t?.g10?.length ? `<i class="g10" role="img" aria-label="${t.g10.filter(([a, b]) => a + b > 2.5).length} of the last ${t.g10.length} matches had 3 or more goals">${t.g10.map(([a, b]) => `<u class="${a + b > 2.5 ? "o" : ""}" style="height:${Math.min(a + b, 6) / 6 * 100}%" title="${a}-${b}"></u>`).join("")}</i>` : `<i></i>`;
@@ -83,17 +84,17 @@ function tabel(L) {
 
 function daftar() {
   const P = sepekan(), ada = [...new Set(P.map(m => m.lg))].sort((a, b) => Object.keys(LIGA).indexOf(a) - Object.keys(LIGA).indexOf(b));
-  const H = [...new Set(P.filter(m => !saring.lg || m.lg === saring.lg).map(m => kunciHari(m.start)))]; if (saring.hari && !H.includes(saring.hari)) saring.hari = ""; if (saring.lg && !ada.includes(saring.lg)) saring.lg = "";
-  const L = tampil(), jml = h => P.filter(m => (!saring.lg || m.lg === saring.lg) && (!h || kunciHari(m.start) === h)).length, hariIni = kunciHari(Date.now());
+  const H = [...new Set(P.filter(diLiga).map(m => kunciHari(m.start)))]; if (saring.hari && !H.includes(saring.hari)) saring.hari = ""; if (saring.lg && saring.lg !== "*" && !ada.includes(saring.lg)) saring.lg = "";
+  const L = tampil(), jml = h => P.filter(m => diLiga(m) && (!h || kunciHari(m.start) === h)).length, hariIni = kunciHari(Date.now());
   const chip = (h, a, b) => `<button data-hari="${h}" aria-pressed="${saring.hari === h}"><b>${a}</b><small>${b}</small></button>`;
-  let h = `<h1 class="tsb">Matches this week</h1><div class="rlT" role="group" aria-label="League">${[["", "All leagues"], ...ada.map(l => [l, LIGA[l]])].map(([l, t]) => `<button data-lgl="${l}" aria-pressed="${l === saring.lg}"><span class="${l ? "" : "smL"}"><img src="${l ? `/s/logo/liga_${l}.png` : "/s/ikon.svg"}" alt=""></span>${t}</button>`).join("")}</div>
+  let h = `<h1 class="tsb">Matches this week</h1><div class="rlT" role="group" aria-label="League">${[["", "All leagues"], ["*", Favorit.nama], ...ada.map(l => [l, LIGA[l]])].map(([l, t]) => `<button data-lgl="${l}" aria-pressed="${l === saring.lg}"><span class="${l === "*" ? "fvL" : l ? "" : "smL"}">${l === "*" ? BINTANG : `<img src="${l ? `/s/logo/liga_${l}.png` : "/s/ikon.svg"}" alt="">`}</span>${t}</button>`).join("")}</div>
   <div class="atP atL"><div class="wkP hrQ"><h3>Match day</h3><div role="group" aria-label="Pick a day" style="--n:${H.length + 1}">${chip("", "All week", jm(jml("")))}${H.map(k => { const d = new Date(k + "T12:00:00"); return chip(k, k === hariIni ? "Today" : fPdk.format(d), jm(jml(k))); }).join("")}</div></div>
   <div class="hsW rgT"><h3>View</h3><div role="group" aria-label="List style">${[["kartu", "Cards"], ["tabel", "Table"]].map(([k, t]) => `<button data-bentuk="${k}" aria-pressed="${bentuk === k}"><b>${t}</b></button>`).join("")}</div></div></div>`;
   const jalan = Object.values(D.liga).flatMap(l => l.matches).filter(m => { const u = umur(m.start); return u >= 0 && u < 2.2; }).length, W_ = L.map(m => m.waktu).sort(), basi = L.filter(m => new Date(m.start) - Date.now() < 864e5 && umur(m.waktu) > 24).length;
   if (jalan) h += `<a class="panel jalan" href="#/history"><b><i class="denyut"></i>${jm(jalan)} under way</b><span>See scores and forecasts ›</span></a>`;
   if (basi) h += `<p class="awas">The chances for ${jm(basi)} in the next 24 hours were worked out over a day ago. They update automatically every day.</p>`;
   if (umur(D.dibuat) > 48) h += `<p class="awas">Team form data was last updated ${waktu(D.dibuat)}.</p>`;
-  if (!L.length) h += `<p class="kosong">No matches for this selection.</p>`; else h += sorotan(L);
+  if (!L.length) h += saring.lg === "*" ? Favorit.kosong() : `<p class="kosong">No matches for this selection.</p>`; else h += sorotan(L);
   if (L.length && bentuk === "tabel") h += `<h2>All matches <small>tap a column title to sort</small></h2>${tabel(L)}`;
   let hari = "";
   if (bentuk !== "tabel") for (const m of L) {
@@ -250,7 +251,7 @@ async function riwayat(ambil) {
       if (d.filter) sarW = d.filter === "waktu" ? { ...sarW, hari: "0" } : { ...SARW0 }; else for (const [k, v] of [["hasil", d.hasil], ["jenis", d.jw], ["lg", d.lgw], ["hari", d.hw]]) if (v != null) sarW[k] = v;
       riwayat(); };
   }
-  for (const [i, k] of FILTER_W) { if ($(i).value !== sarW[k]) $(i).value = sarW[k]; $(i).classList.toggle("pakai", sarW[k] !== SARW0[k]); }
+  for (const [i, k] of FILTER_W) { if ($(i).value !== sarW[k]) $(i).value = sarW[k]; $(i).classList.toggle("pakai", sarW[k] !== SARW0[k]); } Gambar.pilihan(isi);
   const ganti = (id, x, k) => { const e = $(id); if (e.isiLama === x) return; const f = k && e.contains(document.activeElement) ? document.activeElement.dataset[k] : null, g = e.scrollLeft; e.innerHTML = x; e.isiLama = x; e.scrollLeft = g; if (f != null) e.querySelector(`[data-${k}="${f}"]`)?.focus({ preventScroll: true }); };
   ganti("wRel", [["", "All leagues"], ...ada.map(l => [l, LIGA[l]])].map(([l, t]) => `<button data-lgw="${l}" aria-pressed="${l === sarW.lg}"><span class="${l ? "" : "smL"}"><img src="${l ? `/s/logo/liga_${l}.png` : "/s/ikon.svg"}" alt=""></span>${t}</button>`).join(""), "lgw");
   ganti("wJenis", kartuJ(selesai), "jw"); ganti("wRingkas", kotakW(selesai));

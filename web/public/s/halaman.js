@@ -66,7 +66,7 @@ function pencari(ulang) {
   if (document.activeElement !== $("nQ")) $("nQ").value = pc(cr.min); $("gQ").value = cr.min; $("gQ").style.setProperty("--v", `${Math.min(1, cr.min / .95) * 100}%`);
   const ubah = x => { cr = { ...cr, n: 25, ...x }; pencari(true); };
   if (!ulang) {
-    $("cQ").oninput = e => ubah({ teks: e.target.value }); $("urQ").onchange = e => ubah({ urut: e.target.value }); $("favQ").onclick = () => ubah({ fav: !cr.fav });
+    $("cQ").oninput = e => ubah({ teks: e.target.value }); $("urQ").onchange = e => ubah({ urut: e.target.value }); Gambar.pilihan(isi); $("favQ").onclick = () => ubah({ fav: !cr.fav });
     for (const [a, k] of [["mk", "mk"], ["lq", "lg"], ["hq", "hari"]]) isi.querySelectorAll(`[data-${a}]`).forEach(b => b.onclick = () => ubah({ [k]: b.dataset[a] }));
     $("gQ").oninput = e => { $("nQ").value = pc(+e.target.value); e.target.style.setProperty("--v", `${e.target.value / .95 * 100}%`); }; $("gQ").onchange = e => ubah({ min: +e.target.value });
     $("nQ").onchange = e => { const v = parseInt(e.target.value, 10); ubah({ min: v >= 0 && v <= 99 ? v / 100 : cr.min }); e.target.value = pc(cr.min); };
@@ -182,7 +182,7 @@ function bukaLaga(n, i) {
 }
 function profilT(L, x) {
   const t = x.t, m = (D.liga[dt.lg]?.matches || []).filter(m => (m.home === x.nama || m.away === x.nama) && new Date(m.start) > new Date()).sort((a, b) => a.start.localeCompare(b.start))[0], G = t.gm.slice(-10), tg = i => Math.max(1, ...G.map(g => Math.min(g[i], 5))) * 9 + 2;
-  return `<section class="pft" aria-label="Profil tim"><div class="kpT">${lencana(duoT(x.nama), "home")}<div><h2>${esc(x.nama)}</h2><p>${dt.bagian === "musim" && t.pos ? `Peringkat ${t.pos[0]} · ` : ""}${x.msk[0]} menang, ${x.msk[1]} seri, ${x.msk[2]} kalah</p></div><b class="ppT">${des(x.ppg)}<small>poin/laga</small></b></div>
+  return `<section class="pft" aria-label="Profil tim"><div class="kpT">${lencana(duoT(x.nama), "home")}<div><h2>${esc(x.nama)}</h2><p>${dt.bagian === "musim" && t.pos ? `Peringkat ${t.pos[0]} · ` : ""}${x.msk[0]} menang, ${x.msk[1]} seri, ${x.msk[2]} kalah</p></div><b class="ppT">${des(x.ppg)}<small>poin/laga</small></b>${Favorit.tombol(`${dt.lg}|${x.nama}`)}</div>
   <div class="btT">${["gf", "ga", "xg", "xga", "sot", "ck"].map(k => { const u = urutT(L, x, k); return `<div><span>${KOLT[k][0]}</span><i><u data-g="b${k}" style="width:${u ? Math.max(4, u[1] * 100) : 0}%"></u></i><b>${nilaiT(x[k], k)}</b><small>${u ? `ke-${u[0]}` : ""}</small></div>`; }).join("")}</div>
   <div class="glT"><div><h3>Gol, 10 laga terakhir</h3><span class="gT" role="img" aria-label="${G.map(g => `${g[0]}-${g[1]}`).join(", ")}">${G.map(([a, b]) => `<span style="grid-template-rows:${tg(0)}px ${tg(1)}px"><u style="height:${Math.min(a, 5) * 9 + 2}px"></u><s style="height:${Math.min(b, 5) * 9 + 2}px"></s></span>`).join("")}</span><small>Atas mencetak, bawah kebobolan</small></div><div><h3>5 laga terakhir</h3><p class="fmT">${formT(t, x.nama)}</p>${t.tren?.[0] ? `<small>${esc(TRENT[t.tren[0].teks] || t.tren[0].teks)}: ${t.tren[0].n} dari ${t.tren[0].dari} laga</small>` : ""}</div></div>
   ${m ? `<a class="brT" href="#/m/${esc(m.id)}" data-m="${esc(m.id)}"><span>Laga berikutnya</span><strong>${lencana(m, "home")}${esc(m.home)} vs ${lencana(m, "away")}${esc(m.away)}</strong><span aria-hidden="true">›</span></a>` : ""}</section>`;
@@ -213,6 +213,7 @@ function dataTim() {
   const cariT = () => { const t = dt.teks.trim().toLowerCase(); let n = 0; isi.querySelectorAll("[data-br]").forEach(r => { r.hidden = !r.dataset.br.includes(t); n += !r.hidden; }); $("ksT").hidden = n > 0; }; cariT(); $("cT").oninput = e => { dt.teks = e.target.value; cariT(); };
   const ulang = (x, q) => { Object.assign(dt, x); dataTim(); if (q) isi.querySelector(q)?.focus({ preventScroll: true }); };
   isi.querySelectorAll("[data-lgt]").forEach(b => b.onclick = () => ulang({ lg: b.dataset.lgt, tim: "", teks: "" }, `[data-lgt="${b.dataset.lgt}"]`));
+  isi.querySelector("[data-fv]").onclick = e => { Favorit.ganti(e.currentTarget.dataset.fv); ulang({}, "[data-fv]"); };
   isi.querySelectorAll("[data-bg]").forEach(b => b.onclick = () => ulang({ bagian: b.dataset.bg }, `[data-bg="${b.dataset.bg}"]`));
   isi.querySelectorAll("[data-kt]").forEach(b => b.onclick = () => { const k = b.dataset.kt; ulang({ naik: dt.k === k ? !dt.naik : k === "nama" || KOLT[k][2] < 0, k }, `[data-kt="${k}"]`); });
   isi.querySelectorAll("[data-lm]").forEach(b => {

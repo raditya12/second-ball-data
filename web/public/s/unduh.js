@@ -3,13 +3,11 @@
 // Sengaja tanpa odds, bandar, handicap, dan pick: hanya peluang dan statistik.
 const Unduh = {
   L: 1080, TEPI: 60,
-  // tema warna; 0 = merek Played 100. tinta = tuan rumah, merah = warna tamu. gelap: logo klub diberi alas putih
+  // tema warna; semuanya dari warna situs Second Ball Data; 0 = utama. tinta = tuan rumah, merah = warna tamu. gelap: logo klub diberi alas putih
   TEMA: [
-    ["#f8cdc3", "#fde9e3", "#1b1420", "#5e4249", "#d99f94", "#c1200f"], ["#14213d", "#22345c", "#f7f3e8", "#b3bfd8", "#4a5c8e", "#ffb52e", 1],
-    ["#c6ecd8", "#e8f9f0", "#0f2a22", "#3d6054", "#8fc5ac", "#6a2fc9"], ["#a8121d", "#bd323c", "#ffffff", "#ffd3cd", "#d8666c", "#ffc928", 1],
-    ["#ffdc5e", "#fff1b8", "#1d1a10", "#61510f", "#d3ae2f", "#1546c0"], ["#23252b", "#363942", "#f4f4f2", "#b6bac4", "#5f6370", "#4fd6e0", 1],
-    ["#bfe0fb", "#e6f3fe", "#0e1f3a", "#3c5677", "#8bbbe2", "#b0175a"], ["#0f4a35", "#1b6047", "#fbf4dc", "#bcd9c8", "#43896d", "#ff9d76", 1],
-    ["#dccdf7", "#f2ebfd", "#1f1338", "#57467c", "#b39ddd", "#b62a10"], ["#1b3cba", "#3354d0", "#ffffff", "#d3dcff", "#7088ec", "#ffa9c6", 1],
+    ["#0a1128", "#18234c", "#eef2ff", "#aab6dd", "#35457e", "#4fdc9f", 1], ["#1f49c4", "#3059d6", "#ffffff", "#d6e0ff", "#6a8bf0", "#ffd36a", 1],
+    ["#eef2ff", "#ffffff", "#0a1645", "#4c5a86", "#b9c6ee", "#0b7a4c"], ["#0b3a2c", "#14523f", "#f0fff8", "#aedcc6", "#33806a", "#ffd36a", 1],
+    ["#0a1128", "#18234c", "#eef2ff", "#aab6dd", "#35457e", "#ffd36a", 1],
   ].map(([kertas, muda, tinta, redup, garis, merah, gelap]) => ({ kertas, muda, tinta, redup, garis, merah, gelap: !!gelap })),
   LIGA: { G1: "Super League Greece", T1: "Süper Lig", B1: "Belgian Pro League" },
 
@@ -70,7 +68,7 @@ const Unduh = {
   gambar: src => src ? new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }) : null,
 
   async kanvas(d, logo, tema = 0) {
-    const [, ...lg] = await Promise.all([Unduh.font(), ...logo.map(Unduh.gambar)]);
+    const [, ikon, ...lg] = await Promise.all([Unduh.font(), Unduh.gambar("/s/ikon-180.png"), ...logo.map(Unduh.gambar)]);
     const { L, TEPI: T } = Unduh, W = Unduh.TEMA[tema % Unduh.TEMA.length], R = L - T, c = document.createElement("canvas"), g = c.getContext("2d");
     c.width = L; c.height = d.form ? 1350 : 1120;
     const J = "KartuJ", B = "KartuT", tulis = (t, x, y, px, { f = B, w = 500, col = W.tinta, al = "left", maks } = {}) => {
@@ -82,13 +80,10 @@ const Unduh = {
       g.beginPath(); g.arc(x, y, siapa === "seri" ? r - 1.5 : r, 0, 7); g.fillStyle = { home: W.tinta, seri: W.muda, away: W.merah }[siapa]; g.fill();
       if (siapa === "seri") { g.strokeStyle = W.tinta; g.lineWidth = 3; g.stroke(); }
     };
-    // "Played" + tanda 100, bentuk sama dengan foto profil akun X (brand_x/profil.png); x = tepi kanan, t = tinggi angka
-    const merek = (x, y, t) => {
-      const k = t / 220, X = v => x - (700 - v) * k, Y = v => y - (510 - v) * k;
-      g.fillStyle = W.tinta; g.beginPath(); [[196, 290], [196, 510], [142, 510], [142, 352], [98, 372], [98, 318], [150, 290]].forEach(([a, b]) => g.lineTo(X(a), Y(b))); g.fill();
-      g.beginPath(); g.arc(X(346), Y(400), 83 * k, 0, 7); g.fillStyle = W.muda; g.fill(); g.strokeStyle = W.tinta; g.lineWidth = 54 * k; g.stroke();
-      g.beginPath(); g.arc(X(590), Y(400), 110 * k, 0, 7); g.fillStyle = W.merah; g.fill();
-      tulis("Played", X(98) - 9, y, t / .7, { f: J, w: 700, al: "right" });
+    // logo dan nama situs; x = tepi kanan, y = garis dasar tulisan
+    const merek = (x, y) => {
+      const wD = tulis("Data", x, y, 40, { f: J, w: 700, col: W.merah, al: "right" }), wS = tulis("Second Ball", x - wD - 9, y, 40, { f: J, w: 700, al: "right" }), k = x - wD - wS - 65;
+      if (ikon) { g.save(); g.beginPath(); g.roundRect(k, y - 37, 46, 46, 11); g.clip(); g.drawImage(ikon, k, y - 37, 46, 46); g.restore(); }
     };
     g.fillStyle = W.kertas; g.fillRect(0, 0, L, c.height);
 
@@ -139,7 +134,7 @@ const Unduh = {
       }));
       d.form.baris.forEach(([t, h, w], i) => { const y = y4 + 49 + i * 43; garis(y - 35, T, R, W.garis, 2); tulis(t, L / 2, y, 29, { al: "center" }); tulis(h, T, y, 40, { f: J, w: 700 }); tulis(w, R, y, 40, { f: J, w: 700, al: "right", col: W.merah }); });
     }
-    const yk = c.height - 28; tulis(d.kaki, T, yk, 22, { col: W.redup, maks: 725 }); merek(R, yk, 28);
+    const yk = c.height - 28; d.kaki.split(/(?<=UK\.) /).forEach((t, i) => tulis(t, T, yk - 22 + i * 27, 21, { col: W.redup, maks: 610 })); merek(R, yk);
     return c;
   },
 

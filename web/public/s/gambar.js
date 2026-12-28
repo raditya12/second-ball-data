@@ -39,3 +39,28 @@ const Gambar = (() => {
     catatan: () => `<p class="catat">${T.hanya}</p>`
   };
 })();
+// tim favorit: disimpan di browser pengunjung saja
+const Favorit = (() => {
+  let F; try { F = new Set(JSON.parse(localStorage.getItem("timfav")) || []); } catch { F = new Set(); }
+  const EN = Gambar.EN, T = EN ? ["Favourites", "Follow", "Following", "No favourite teams yet", "Choose teams", "No matches for your favourite teams this week"] : ["Tim favorit", "Jadikan favorit", "Favorit", "Belum ada tim favorit", "Pilih tim", "Tim favoritmu tidak main sepekan ini"];
+  return {
+    ada: k => F.has(k), jumlah: () => F.size, nama: T[0],
+    laga: m => F.has(`${m.lg}|${m.home}`) || F.has(`${m.lg}|${m.away}`),
+    ganti(k) { F.has(k) ? F.delete(k) : F.add(k); try { localStorage.setItem("timfav", JSON.stringify([...F])); } catch { } },
+    tombol: k => `<button class="fvT" data-fv="${esc(k)}" aria-pressed="${F.has(k)}">${BINTANG}${F.has(k) ? T[2] : T[1]}</button>`,
+    kosong: () => `<div class="kosong">${F.size ? T[5] : T[3]}<br><br><a class="btn" href="#/tim">${T[4]}</a></div>`
+  };
+})();
+// ganti <select> bawaan browser dengan menu sendiri. Nilainya tetap di <select>, jadi pemakainya tidak berubah
+Gambar.pilihan = akar => akar.querySelectorAll(".ph select").forEach(s => {
+  if (s.selaras) return s.selaras();
+  const w = document.createElement("div"), b = document.createElement("button"), M = document.createElement("div"), O = [...s.options], nama = s.getAttribute("aria-label") || "", lama = s.parentElement;
+  w.className = "ph phX"; w.append(...lama.childNodes); lama.replaceWith(w); s.hidden = true; b.type = "button"; M.className = "phM"; M.hidden = true; M.setAttribute("role", "listbox"); M.setAttribute("aria-label", nama); b.setAttribute("aria-haspopup", "listbox");
+  M.innerHTML = O.map((o, i) => `<button type="button" role="option" tabindex="-1" data-i="${i}">${esc(o.textContent)}</button>`).join(""); w.append(b, M);
+  const buka = x => { M.hidden = !x; b.setAttribute("aria-expanded", x); if (x) M.children[Math.max(0, s.selectedIndex)].focus({ preventScroll: true }); };
+  s.selaras = () => { const t = O[s.selectedIndex]?.textContent || ""; if (b.textContent !== t) b.textContent = t; b.setAttribute("aria-label", `${nama}: ${t}`); [...M.children].forEach((e, i) => e.setAttribute("aria-selected", i === s.selectedIndex)); };
+  b.onclick = () => buka(M.hidden); b.onkeydown = e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); buka(true); } };
+  M.onclick = e => { const o = e.target.closest("[data-i]"); if (!o) return; buka(false); b.focus({ preventScroll: true }); if (+o.dataset.i !== s.selectedIndex) { s.selectedIndex = +o.dataset.i; s.dispatchEvent(new Event("input")); s.dispatchEvent(new Event("change")); } s.selaras(); };
+  M.onkeydown = e => { const X = [...M.children], i = X.indexOf(document.activeElement), j = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: X.length - 1 }[e.key]; if (e.key === "Escape") { buka(false); b.focus({ preventScroll: true }); } else if (j != null) { e.preventDefault(); X[(j + X.length) % X.length].focus(); } };
+  w.addEventListener("focusout", e => { if (!w.contains(e.relatedTarget)) buka(false); }); buka(false); s.selaras();
+});

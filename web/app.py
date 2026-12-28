@@ -29,8 +29,11 @@ else:
 memori, papan = S.Memori(simpan), H.Papan()
 def _hal(f): return open(os.path.join(SINI, f), encoding="utf-8").read().replace("__V__", V)
 HAL, HAL_ID = (_hal(f"hal/{f}") for f in ("en.html", "index.html"))      # en.html dibuat bahasa.py
+HILANG_ID = _hal("hal/hilang.html")
+HILANG = HILANG_ID.replace('lang="id"', 'lang="en"').replace("Bola keluar lapangan", "Out of play").replace("Halaman ini tidak ada.", "This page does not exist.").replace("Ke halaman depan", "Back to home").replace('href="/id"', 'href="/"')
 AMAN = {"X-Robots-Tag": "noindex, nofollow", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
         "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"}
+ALAMAT, CARI = "https://secondballdata.vercel.app", {"/", "/id", "/robots.txt", "/sitemap.xml"}          # hanya ini yang boleh masuk mesin pencari
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 if not VERCEL:
     from fastapi.staticfiles import StaticFiles
@@ -39,7 +42,7 @@ if not VERCEL:
 
 @app.middleware("http")
 async def jaga(req: Request, call_next):
-    r = await call_next(req); r.headers.update(AMAN); r.headers.setdefault("Cache-Control", "no-store"); return r
+    r = await call_next(req); r.headers.update({k: v for k, v in AMAN.items() if k != "X-Robots-Tag" or req.url.path not in CARI}); r.headers.setdefault("Cache-Control", "no-store"); return r
 
 
 # ---------------------------------------------------------------- halaman & data
@@ -49,6 +52,24 @@ def beranda(): return HTMLResponse(HAL)
 
 @app.get("/id")
 def beranda_id(): return HTMLResponse(HAL_ID)
+
+
+@app.get("/robots.txt")
+def robots(): return Response(f"User-agent: *\nAllow: /\nSitemap: {ALAMAT}/sitemap.xml\n", media_type="text/plain")
+
+
+@app.get("/sitemap.xml")
+def peta():
+    l = "".join(f'<xhtml:link rel="alternate" hreflang="{b}" href="{ALAMAT}{p}"/>' for b, p in (("en", "/"), ("id", "/id")))
+    return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' + "".join(f"<url><loc>{ALAMAT}{p}</loc>{l}</url>" for p in ("/", "/id")) + "</urlset>", media_type="application/xml")
+
+
+@app.exception_handler(404)
+async def hilang(req: Request, x):
+    """Halaman rapi untuk alamat yang salah; permintaan data tetap dijawab JSON."""
+    if req.method != "GET" or req.url.path.startswith(("/api/", "/s/", "/pro/")) or "text/html" not in req.headers.get("accept", ""): return JSONResponse({"detail": "Not Found"}, 404)
+    ind = req.url.path.startswith("/id/") or req.headers.get("accept-language", "").lower().startswith("id")
+    return HTMLResponse(HILANG_ID if ind else HILANG, 404)
 
 
 bersih = {}                                                      # {kunci: (tag asli, isi untuk umum)}
