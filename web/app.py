@@ -25,7 +25,7 @@ if VERCEL:
     simpan, V = Awan(), os.environ.get("VERCEL_DEPLOYMENT_ID", "0")[-10:]
 else:
     simpan = S.Berkas(os.environ.get("UI_DATA", os.path.join(SINI, "..", "ui_lokal")))
-    V = hashlib.sha256(b"".join(open(os.path.join(SINI, "public", "s", f), "rb").read() for f in ("app.js", "alat.js", "gambar.js", "halaman.js", "riwayat.js", "unduh.js", "gerak.js", "tigad.js", "stadion.js", "bola.js", "bahasa.js", "en/app.js", "en/halaman.js", "gaya.css"))).hexdigest()[:10]
+    V = hashlib.sha256(b"".join(open(os.path.join(SINI, "public", "s", f), "rb").read() for f in ("app.js", "alat.js", "gambar.js", "halaman.js", "riwayat.js", "live.js", "unduh.js", "gerak.js", "tigad.js", "stadion.js", "bola.js", "bahasa.js", "en/app.js", "en/halaman.js", "gaya.css"))).hexdigest()[:10]
 memori, papan = S.Memori(simpan), H.Papan()
 def _hal(f): return open(os.path.join(SINI, f), encoding="utf-8").read().replace("__V__", V)
 HAL, HAL_ID = (_hal(f"hal/{f}") for f in ("en.html", "index.html"))      # en.html dibuat bahasa.py
@@ -52,6 +52,10 @@ def beranda(): return HTMLResponse(HAL)
 
 @app.get("/id")
 def beranda_id(): return HTMLResponse(HAL_ID)
+
+
+for _i, _e in U.HALAMAN.items():                                  # isinya sama; halaman yang tampil dipilih browser dari alamatnya
+    for _x in ("", "/{laga}") if _i in U.PER_LAGA else ("",): app.get(f"/{_e}{_x}")(beranda); app.get(f"/id/{_i}{_x}")(beranda_id)
 
 
 @app.get("/robots.txt")

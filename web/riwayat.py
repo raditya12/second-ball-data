@@ -55,6 +55,21 @@ def isi_statistik(arsip, P, now=None):
 def hari(start): return (iso(start) - timedelta(hours=5)).strftime("%Y%m%d")         # tanggal ESPN = zona waktu AS
 
 
+STAT = {"pos": "possessionPct", "sh": "totalShots", "sot": "shotsOnTarget", "ck": "wonCorners", "fl": "foulsCommitted"}
+def langsung(c, T):
+    """Statistik dan pencetak gol laga yang sedang main: {stat: {sh: [kandang, tandang]}, gol: [[menit, 0/1, nama, tanda]]}. Yang tidak lengkap dilewati."""
+    try:
+        P = [T["home"], T["away"]]; n = [{s["name"]: s.get("displayValue") for s in p.get("statistics", [])} for p in P]; D = c.get("details") or []; sisi = lambda d: [p["team"].get("id") for p in P].index(d["team"]["id"])
+        st = {k: [round(float(q[v])) for q in n] for k, v in STAT.items() if all(q.get(v) not in (None, "") for q in n)}
+        if not sum(st.get("pos", [0])): st = {}                  # belum ada data
+        if st:
+            for k, f in (("kk", "yellowCard"), ("km", "redCard")): X = [sisi(d) for d in D if d.get(f)]; st[k] = [X.count(0), X.count(1)]
+        gol = [[d["clock"]["displayValue"], sisi(d), next((a.get("shortName") or a["displayName"] for a in d.get("athletesInvolved", [])), ""), "bd" if d.get("ownGoal") else "p" if d.get("penaltyKick") else ""] for d in D if d.get("scoringPlay") and not d.get("shootout")]
+        if [sum(g[1] == i for g in gol) for i in (0, 1)] != [int(p["score"]) for p in P]: gol = []      # tidak cocok dengan skor: jangan ditampilkan
+        return dict(stat=st, gol=gol)
+    except (KeyError, TypeError, ValueError, IndexError): return {}
+
+
 def papan(slug, tgl):
     """Semua laga satu liga satu tanggal: [{espn, start, home, away, h, a, st, menit}]"""
     with urllib.request.urlopen(urllib.request.Request(f"{ESPN}/{slug}/scoreboard?dates={tgl}", headers={"User-Agent": "Mozilla/5.0"}), timeout=10) as r: d = json.load(r)
@@ -66,7 +81,7 @@ def papan(slug, tgl):
         ada = st in ("main", "selesai")
         out.append(dict(espn=e["id"], start=e["date"], home=T["home"]["team"]["displayName"], away=T["away"]["team"]["displayName"], st=st,
                         h=int(T["home"]["score"]) if ada else None, a=int(T["away"]["score"]) if ada else None,
-                        menit="Turun minum" if t["name"] == "STATUS_HALFTIME" else s.get("displayClock", "") if st == "main" else ""))
+                        menit="Turun minum" if t["name"] == "STATUS_HALFTIME" else s.get("displayClock", "") if st == "main" else "") | (dict(live=langsung(e["competitions"][0], T)) if st == "main" else {}))
     return out
 
 
@@ -91,7 +106,7 @@ def skor(arsip, slug, papan_):
     L = [x for x in arsip.get("laga", {}).values() if x.get("espn") and not x.get("skor") and not x.get("batal") and now - timedelta(days=7) < iso(x["start"]) <= now]
     perlu = sorted({(slug[x["lg"]], hari(x["start"])) for x in L}); P = papan_.ambil(perlu)
     E = {e["espn"]: e for v in P.values() for e in v}
-    return {x["id"]: {k: E[x["espn"]][k] for k in ("h", "a", "st", "menit")} for x in L if x["espn"] in E}, len(P) == len(perlu)
+    return {x["id"]: {k: E[x["espn"]][k] for k in ("h", "a", "st", "menit", "live") if k in E[x["espn"]]} for x in L if x["espn"] in E}, len(P) == len(perlu)
 
 
 def selesaikan(arsip, S):

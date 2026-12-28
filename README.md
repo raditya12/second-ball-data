@@ -12,9 +12,10 @@ Football statistics, match chances and simulations for 12 European leagues, in E
 |---|---|
 | Matches | Win, draw and loss chances for every match of the week, by league, day or favourite team, with live scores |
 | Match analysis | The chances drawn as a split pitch, total goals and likely scores, how the chances moved, and a side-by-side of both teams. Each match can be saved as an image card |
-| Finder | Search an outcome, set a minimum chance, and see how often it happened over the last 10 matches, this season and past meetings |
+| Live | Matches being played now: score, minute, possession, shots, corners and cards, and how the forecast is doing so far |
+| Finder | One card per match, filtered by day, kick-off time and minimum chance. See how often it happened over the last 10 matches, this season and past meetings |
 | Simulator | Draw scores from the model's own chances, per league or for a single match in 3D |
-| Teams | Goals, xG, shots, corners and cards for the season, last 10, home or away. Hover a recent result for the score, click it for the full match |
+| Teams | Goals, xG, shots, corners and cards for the season, last 10, home or away. The table moves with live scores while matches are played. Hover a recent result for the score, click it for the full match |
 | History | Forecasts locked before kick-off and compared with the final score, misses included |
 
 ![Match analysis](docs/match.png)
@@ -28,6 +29,10 @@ Football statistics, match chances and simulations for 12 European leagues, in E
 | Match explorer | Simulator |
 |---|---|
 | ![Match explorer](docs/explorer.png) | ![Simulator](docs/simulator.png) |
+
+| Live stats | Finder |
+|---|---|
+| ![Live stats](docs/live.png) | ![Finder](docs/finder.png) |
 
 ## Data assistant
 

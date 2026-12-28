@@ -98,9 +98,10 @@ const Gerak = {
     new MutationObserver(f).observe(isi, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] }); setInterval(Gerak.detak, 1000); f();
   },
   // ganti halaman; kartu yang ditekan terbang dan membesar jadi halaman laga (logonya ikut), dan sebaliknya
+  // hanya kartu besar (.panel) yang terbang; tautan kecil akan tertarik jadi tulisan raksasa
   pindah(gambar, id) {
     if (!document.startViewTransition || Gerak.diam.matches || document.hidden) return gambar();
-    const akar = document.documentElement, nama = v => { const k = id ? document.querySelector(`#isi a[data-m="${CSS.escape(id)}"]`) : null; if (k) { k.style.viewTransitionName = v ? "kartu" : ""; if (v) akar.classList.add("terbang"); } k?.querySelectorAll("[data-l]").forEach(e => { e.style.viewTransitionName = v ? `logo-${e.dataset.l}` : ""; }); };
+    const akar = document.documentElement, nama = v => { const k = id ? document.querySelector(`#isi a.panel.m[data-m="${CSS.escape(id)}"]`) : null; if (k) { k.style.viewTransitionName = v ? "kartu" : ""; if (v) akar.classList.add("terbang"); } k?.querySelectorAll("[data-l]").forEach(e => { e.style.viewTransitionName = v ? `logo-${e.dataset.l}` : ""; }); };
     nama(true); const t = document.startViewTransition(() => { gambar(); nama(true); });
     t.ready.catch(() => { }); t.finished.catch(() => { }).then(() => { nama(false); akar.classList.remove("terbang"); });
   },

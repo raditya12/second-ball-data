@@ -3,7 +3,6 @@
 let LIGA = {};
 // Bahasa: file ini sumbernya (Indonesia); versi Inggris dibuat oleh bahasa.py. Teks dari server berbahasa Indonesia, terjemahannya di TJ.
 const TJ = { nama: {}, tren: {}, pick: null };
-const ALAMAT = { matches: "laga", finder: "pencari", simulator: "simulasi", teams: "tim", history: "riwayat", accuracy: "rapor" };      // alamat versi bahasa lain
 const $ = document.getElementById.bind(document), isi = $("isi");
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const pc = (x, d = 0) => (x * 100).toFixed(d) + "%", sg = (x, d = 1) => (x > 0 ? "+" : "") + pc(x, d), des = (x, d = 2) => x.toFixed(d);
@@ -56,7 +55,7 @@ function panggung(putar) {
   return `<section class="panggung" ${klub(m)} aria-label="Laga terdekat"><p class="kick"><img src="/s/logo/liga_${m.lg}.png" alt="">${LIGA[m.lg]}<span>${iSorot ? `Laga ${iSorot + 1} dari ${L.length}` : "Laga berikutnya"}</span></p><div class="slot"></div>
   <button class="panah" data-geser="-1" aria-label="Laga sebelumnya">‹</button><button class="panah" data-geser="1" aria-label="Laga berikutnya">›</button>
   <div class="hud"><div class="duel">${sisi("home", 0)}<div class="tengah"><time data-mundur="${esc(m.start)}"></time><small>${fPdk.format(d)}, ${jam(d)} WIB</small></div>${sisi("away", 2)}</div>${barP(m.p)}
-  <footer><span>Seri <b>${pc(m.p[1])}</b></span><span class="tk">${q[0]} <b>${pc(q[1])}</b></span><a class="btn" data-m="${esc(m.id)}" data-terbang href="#/m/${esc(m.id)}">Masuk ke lapangan</a></footer></div></section>`;
+  <footer><span>Seri <b>${pc(m.p[1])}</b></span><span class="tk">${q[0]} <b>${pc(q[1])}</b></span><a class="btn" data-m="${esc(m.id)}" data-terbang href="${Alamat.laga(m)}">Masuk ke lapangan</a></footer></div></section>`;
 }
 function geserPanggung(n) {
   iSorot += n; const t = document.createElement("div"); t.innerHTML = panggung(n); const lama = isi.querySelector(".panggung"), baru = t.firstElementChild, fokus = document.activeElement?.dataset?.geser;
@@ -64,7 +63,7 @@ function geserPanggung(n) {
 }
 // kotak sorotan: hitungan apa adanya dari laga yang sedang ditampilkan
 function sorotan(L) {
-  const brs = (m, s, a, b, c) => `<a href="#/m/${esc(m.id)}" data-m="${esc(m.id)}">${s ? lencana(m, s) : `<span class="dua">${lencana(m, "home")}${lencana(m, "away")}</span>`}<span><strong>${a}</strong><small>${b}</small></span><b>${c}</b></a>`;
+  const brs = (m, s, a, b, c) => `<a href="${Alamat.laga(m)}" data-m="${esc(m.id)}">${s ? lencana(m, s) : `<span class="dua">${lencana(m, "home")}${lencana(m, "away")}</span>`}<span><strong>${a}</strong><small>${b}</small></span><b>${c}</b></a>`;
   const kotak = (j, k, X) => X.length ? `<section class="panel sr"><h2>${j}<small>${k}</small></h2>${X.join("")}</section>` : "", nm = m => `${esc(m.home)} vs ${esc(m.away)}`;
   const A = L.map(m => [m, unggul(m)]).filter(x => x[1].i !== 1).sort((a, b) => b[1].p - a[1].p).slice(0, 4).map(([m, q]) => brs(m, q.i ? "away" : "home", esc(m[q.i ? "away" : "home"]), nm(m), pc(q.p)));
   const B = L.map(m => { const h = tim(m, "home")?.l10, a = tim(m, "away")?.l10; return h && a && h.n + a.n >= 16 ? [m, h.o25 + a.o25, h.n + a.n] : null; }).filter(Boolean).sort((a, b) => b[1] / b[2] - a[1] / a[2] || b[0].over["2.5"] - a[0].over["2.5"]).slice(0, 4).map(([m, x, n]) => brs(m, "", nm(m), `Peluang 3+ gol di laga ini ${pc(m.over["2.5"])}`, `${x}/${n}`));
@@ -74,19 +73,19 @@ function sorotan(L) {
 const KOLOM = { jam: ["Jam", m => m.start], laga: ["Laga", m => m.home], h: ["1", m => m.p[0]], x: ["X", m => m.p[1]], a: ["2", m => m.p[2]], o: ["3+ gol", m => m.over["2.5"]], b: ["Dua tim gol", m => m.btts], g: ["Perkiraan gol", m => m.lh + m.la], s: ["Skor teratas", m => m.skor[0][2]] };
 function tabel(L) {
   const f = KOLOM[urutan.k][1], X = [...L].sort((a, b) => { const x = f(a), y = f(b); return (typeof x === "string" ? x.localeCompare(y) : x - y) * (urutan.naik ? 1 : -1) || a.start.localeCompare(b.start); });
-  return `<div class="panel gulir tb"><table><thead><tr>${Object.entries(KOLOM).map(([k, [t]]) => `<th aria-sort="${urutan.k === k ? urutan.naik ? "ascending" : "descending" : "none"}"><button data-urut="${k}">${t}</button></th>`).join("")}</tr></thead><tbody>${X.map(m => { const d = new Date(m.start), mx = Math.max(...m.p); return `<tr><td>${fPdk.format(d).split(",")[0]} ${jam(d)}<small class="arti">${LIGA[m.lg]}</small></td><td><a href="#/m/${esc(m.id)}" data-m="${esc(m.id)}">${esc(m.home)}<br>${esc(m.away)}</a></td>${m.p.map(p => `<td class="${p === mx ? "mx" : ""}">${pc(p)}</td>`).join("")}<td>${pc(m.over["2.5"])}</td><td>${pc(m.btts)}</td><td>${des(m.lh + m.la, 1)}</td><td><b class="emas">${m.skor[0][0]}-${m.skor[0][1]}</b> ${pc(m.skor[0][2])}</td></tr>`; }).join("")}</tbody></table></div>`;
+  return `<div class="panel gulir tb"><table><thead><tr>${Object.entries(KOLOM).map(([k, [t]]) => `<th aria-sort="${urutan.k === k ? urutan.naik ? "ascending" : "descending" : "none"}"><button data-urut="${k}">${t}</button></th>`).join("")}</tr></thead><tbody>${X.map(m => { const d = new Date(m.start), mx = Math.max(...m.p); return `<tr><td>${fPdk.format(d).split(",")[0]} ${jam(d)}<small class="arti">${LIGA[m.lg]}</small></td><td><a href="${Alamat.laga(m)}" data-m="${esc(m.id)}">${esc(m.home)}<br>${esc(m.away)}</a></td>${m.p.map(p => `<td class="${p === mx ? "mx" : ""}">${pc(p)}</td>`).join("")}<td>${pc(m.over["2.5"])}</td><td>${pc(m.btts)}</td><td>${des(m.lh + m.la, 1)}</td><td><b class="emas">${m.skor[0][0]}-${m.skor[0][1]}</b> ${pc(m.skor[0][2])}</td></tr>`; }).join("")}</tbody></table></div>`;
 }
 
 function daftar() {
   const P = sepekan(), ada = [...new Set(P.map(m => m.lg))].sort((a, b) => Object.keys(LIGA).indexOf(a) - Object.keys(LIGA).indexOf(b));
   const H = [...new Set(P.filter(diLiga).map(m => kunciHari(m.start)))]; if (saring.hari && !H.includes(saring.hari)) saring.hari = ""; if (saring.lg && saring.lg !== "*" && !ada.includes(saring.lg)) saring.lg = "";
   const L = tampil(), jml = h => P.filter(m => diLiga(m) && (!h || kunciHari(m.start) === h)).length, hariIni = kunciHari(Date.now());
-  const chip = (h, a, b) => `<button data-hari="${h}" aria-pressed="${saring.hari === h}"><b>${a}</b><small>${b}</small></button>`;
+  const chip = (h, a, b) => `<button data-hari="${h}" aria-pressed="${saring.hari === h}">${Gambar.kal(h, a)}<small>${b}</small></button>`;
   let h = `<h1 class="tsb">Laga sepekan ini</h1><div class="rlT" role="group" aria-label="Liga">${[["", "Semua liga"], ["*", Favorit.nama], ...ada.map(l => [l, LIGA[l]])].map(([l, t]) => `<button data-lgl="${l}" aria-pressed="${l === saring.lg}"><span class="${l === "*" ? "fvL" : l ? "" : "smL"}">${l === "*" ? BINTANG : `<img src="${l ? `/s/logo/liga_${l}.png` : "/s/ikon.svg"}" alt="">`}</span>${t}</button>`).join("")}</div>
   <div class="atP atL"><div class="wkP hrQ"><h3>Hari laga</h3><div role="group" aria-label="Pilih hari" style="--n:${H.length + 1}">${chip("", "Sepekan", `${jml("")} laga`)}${H.map(k => { const d = new Date(k + "T05:00:00Z"); return chip(k, k === hariIni ? "Hari ini" : fPdk.format(d), `${jml(k)} laga`); }).join("")}</div></div>
   <div class="hsW rgT"><h3>Tampilan</h3><div role="group" aria-label="Bentuk daftar">${[["kartu", "Kartu"], ["tabel", "Tabel"]].map(([k, t]) => `<button data-bentuk="${k}" aria-pressed="${bentuk === k}"><b>${t}</b></button>`).join("")}</div></div></div>`;
   const jalan = Object.values(D.liga).flatMap(l => l.matches).filter(m => { const u = umur(m.start); return u >= 0 && u < 2.2; }).length, W_ = L.map(m => m.waktu).sort(), basi = L.filter(m => new Date(m.start) - Date.now() < 864e5 && umur(m.waktu) > 24).length;
-  if (jalan) h += `<a class="panel jalan" href="#/riwayat"><b><i class="denyut"></i>${jalan} laga sudah mulai</b><span>Lihat skor dan prediksinya ›</span></a>`;
+  if (jalan) h += `<a class="panel jalan" href="${Alamat.ke("riwayat")}"><b><i class="denyut"></i>${jalan} laga sudah mulai</b><span>Lihat skor dan prediksinya ›</span></a>`;
   if (basi) h += `<p class="awas">Peluang ${basi} laga dalam 24 jam ke depan dihitung lebih dari sehari lalu. Pembaruannya otomatis tiap hari.</p>`;
   if (umur(D.dibuat) > 48) h += `<p class="awas">Data performa tim terakhir diperbarui ${waktu(D.dibuat)} WIB.</p>`;
   if (!L.length) h += saring.lg === "*" ? Favorit.kosong() : `<p class="kosong">Tidak ada laga di pilihan ini.</p>`; else h += sorotan(L);
@@ -95,7 +94,7 @@ function daftar() {
   if (bentuk !== "tabel") for (const m of L) {
     const d = new Date(m.start), k = fHari.format(d);
     if (k !== hari) { h += (hari ? "</div>" : "") + `<h2>${k}${hari ? "" : `<small>batang kecil = jumlah gol 10 laga terakhir, hijau = 3 gol atau lebih</small>`}</h2><div class="daftar">`; hari = k; }
-    h += `<a class="panel m" ${klub(m)} data-m="${esc(m.id)}" href="#/m/${esc(m.id)}"><header><span>${jam(d)} WIB</span><span class="nl">${LIGA[m.lg]}<img src="/s/logo/liga_${m.lg}.png" alt="" loading="lazy"></span></header>
+    h += `<a class="panel m" ${klub(m)} data-m="${esc(m.id)}" href="${Alamat.laga(m)}"><header><span>${jam(d)} WIB</span><span class="nl">${LIGA[m.lg]}<img src="/s/logo/liga_${m.lg}.png" alt="" loading="lazy"></span></header>
     <div class="tim">${lencana(m, "home")}<span>${esc(m.home)}</span>${batang(tim(m, "home"))}<b>${pc(m.p[0])}</b></div><div class="tim">${lencana(m, "away")}<span>${esc(m.away)}</span>${batang(tim(m, "away"))}<b>${pc(m.p[2])}</b></div>
     ${barP(m.p)}${infoP(m)}</a>`;
   }
@@ -137,14 +136,14 @@ function kartu(id) {
   let L = tampil(), i = L.findIndex(m => m.id === id);
   if (i < 0) { L = semua(); i = L.findIndex(m => m.id === id); }
   if (i < 0) { const m = semuaPeta(id); if (m) { L = [m]; i = 0; } }                        // sudah mulai: prediksi terakhir sebelum kickoff
-  if (i < 0) { isi.innerHTML = `<p class="kosong">Laga ini sudah mulai atau tidak ada lagi.<br><br><a class="btn" href="#/laga">Kembali ke daftar</a></p>`; $("belakang").innerHTML = ""; Stadion.pasang(""); return; }
+  if (i < 0) { isi.innerHTML = `<p class="kosong">Laga ini sudah mulai atau tidak ada lagi.<br><br><a class="btn" href="${Alamat.ke("laga")}">Kembali ke daftar</a></p>`; $("belakang").innerHTML = ""; Stadion.pasang(""); return; }
   const m = L[i], d = new Date(m.start), mulai = d <= Date.now(), H = tim(m, "home"), A = tim(m, "away"), kh = esc(kode(m, "home")), ka = esc(kode(m, "away")), hn = esc(m.home), an = esc(m.away), pasang = !!(H && A);
   
   const q0 = unggul(m), LK = [["Membaca angka pasar", `${m.sumber} sumber`], ["Memperkirakan gol", `${des(m.lh)} – ${des(m.la)}`], ["Menghitung peluang", `${pc(m.p[0])} / ${pc(m.p[1])} / ${pc(m.p[2])}`], ["Mencari skor teratas", `${m.skor[0][0]}-${m.skor[0][1]}`]];
   $("belakang").innerHTML = "";
   let h = `<article class="detail laga" ${klub(m)}><section class="hero"><i class="pindai" aria-hidden="true"></i><div class="judul"><p class="kick"><img src="/s/logo/liga_${m.lg}.png" alt="">${LIGA[m.lg]}<span>${fHari.format(d)}, ${jam(d)} WIB</span></p><h1>${lencana(m, "home")}<span>${hn}</span><em>vs</em>${lencana(m, "away")}<span>${an}</span></h1></div><div class="slot"></div>
   <div class="langkah"><h2>Cara model membaca laga ini</h2><ol>${LK.map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join("")}</ol><p class="akhir">${BINTANG}<span>Paling mungkin<strong>${esc(q0.teks)}</strong></span><b>${pc(q0.p)}</b></p><button class="tautan" id="lewati">Lewati animasi</button></div></section>
-  <div class="geser"><a class="${i ? "" : "mati"}" href="#/m/${esc(L[i - 1]?.id || id)}">‹ Sebelumnya</a><a href="#/laga">Daftar laga</a><a class="${i < L.length - 1 ? "" : "mati"}" href="#/m/${esc(L[i + 1]?.id || id)}">Berikutnya ›</a></div>${mulai ? `<p class="awas">Laga ini sudah mulai. Prediksi di bawah adalah yang terakhir sebelum laga. <a href="#/riwayat">Lihat skor di Riwayat</a></p>` : ""}`;
+  <div class="geser"><a class="${i ? "" : "mati"}" href="${Alamat.laga(L[i - 1] || m)}">‹ Sebelumnya</a><a href="${Alamat.ke("laga")}">Daftar laga</a><a class="${i < L.length - 1 ? "" : "mati"}" href="${Alamat.laga(L[i + 1] || m)}">Berikutnya ›</a></div>${mulai ? `<p class="awas">Laga ini sudah mulai. Prediksi di bawah adalah yang terakhir sebelum laga. <a href="${Alamat.ke("riwayat")}">Lihat skor di Riwayat</a></p>` : ""}`;
   if (!mulai && umur(m.waktu) > 24) h += `<p class="awas">Peluang ini dihitung ${waktu(m.waktu)} WIB, sudah lebih dari 24 jam.</p>`;
   h += `<div class="kolom"><div>${panelKuat(m)}`; let k2 = "";
   if (pasang) k2 += Gambar.adu(m, H, A) + Gambar.rekor(m, H, A);
@@ -186,7 +185,7 @@ function gbrKalibrasi(k) {
   return `<svg class="kal" viewBox="0 0 370 366" role="img" aria-label="Grafik kalibrasi: titik dekat garis putus-putus berarti peluang model akurat">${s}</svg><p class="leg"><span><i style="background:var(--biru)"></i>Selisih gol</span><span><i style="background:var(--merah)"></i>Jumlah gol</span></p>`;
 }
 async function rapor() {
-  if (!R) { isi.innerHTML = MUAT; R = await api("/api/rapor"); if (location.hash !== "#/rapor") return; }
+  if (!R) { isi.innerHTML = MUAT; R = await api("/api/rapor"); if (Alamat.kini() !== "rapor") return; }
   const T = Object.entries(R.kalibrasi).find(([n]) => n === "O/U")?.[1] || [];
   isi.innerHTML = `<div class="alat rwy">${kepalaW("rapor", "Seberapa akurat?", "Peluang model dibandingkan dengan yang benar-benar terjadi di laga yang sudah lewat.")}<div class="akr"><section class="panel sr"><h2>Kata model dan kenyataannya<small>makin dekat garis, makin akurat</small></h2>${gbrKalibrasi(R.kalibrasi)}</section>
   <div><section class="panel sr fk"><h2>Hasil yang paling diunggulkan</h2><p class="rkA"><b class="hit">53%</b><span>benar di uji 13.891 laga lama</span></p><p class="catat">Sepak bola memang sering mengejutkan, jadi peluang tinggi pun bisa meleset.</p></section>
@@ -196,7 +195,7 @@ async function rapor() {
 // ---------------------------------------------------------------- riwayat
 let W = null, SK = { skor: {} }, jadwalSkor = 0, SARW0 = { cari: "", lg: "", hari: "7", status: "", hasil: "", jenis: "menang" };
 let sarW = { ...SARW0 };
-const tabRiwayat = k => `<div class="tab dua">${[["riwayat", "Per laga"], ["rapor", "Akurasi"]].map(([x, t]) => `<a href="#/${x}" ${x === k ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</div>`;
+const tabRiwayat = k => `<div class="tab dua">${[["riwayat", "Per laga"], ["rapor", "Akurasi"]].map(([x, t]) => `<a href="${Alamat.ke(x)}" ${x === k ? 'aria-current="page"' : ""}>${t}</a>`).join("")}</div>`;
 const kepalaW = (k, j, t) => `<header class="kpW"><div><h1>${j}</h1><p class="sub">${t}</p></div>${tabRiwayat(k)}</header>`;
 const JENIS_W = [["menang", "Hasil laga"], ["gol", "Jumlah gol"]];
 const FILTER_W = [["wCari", "cari"], ["wStatus", "status"]];
@@ -214,25 +213,40 @@ function kotakW(L) {
   <section class="panel sr"><h2>Pasar atau statistik?<small>siapa lebih sering benar</small></h2>${bd.n ? bar("Angka pasar", bd.odds) + bar("Statistik tim", bd.stat) : "<p class=\"catat\">Belum ada laga yang punya kedua perkiraan.</p>"}<p class="catat">Situs ini memakai angka pasar. Di uji 13.891 laga lama, benarnya 53,4% lawan 52,2%.</p></section></div>`;
 }
 const barisW = m => {
-  const d = new Date(m.start), hidup = m.st === "main", st = { main: `<i class="denyut"></i>${esc(m.menit || "Main")}`, selesai: "Selesai", batal: "Ditunda / batal" }[m.st] || "Menunggu skor";
-  const sel = JENIS_W.map(([j, t]) => { const q = m.pick[j]; if (!q) return `<span class="k"></span>`; const x = m.skor ? HASIL(Riwayat.nilai(q, ...m.skor)) : null; return `<span class="k"><i>${t}</i><b>${esc(q.pick)}</b><small>${pc(q.p)}${x ? ` <span class="hasil ${m.st === "selesai" ? "" : "smt "}${x[0]}">${m.st === "selesai" ? x[1] : `Sementara ${x[1].toLowerCase()}`}</span>` : ""}</small></span>`; }).join("");
+  const d = new Date(m.start), st = { selesai: "Selesai", batal: "Ditunda / batal" }[m.st] || "Menunggu skor";
+  const sel = JENIS_W.map(([j, t]) => { const q = m.pick[j]; if (!q) return `<span class="k"></span>`; const x = m.skor ? HASIL(Riwayat.nilai(q, ...m.skor)) : null; return `<span class="k"><i>${t}</i><b>${esc(q.pick)}</b><small>${pc(q.p)}${x ? ` <span class="hasil ${x[0]}">${x[1]}</span>` : ""}</small></span>`; }).join("");
   const sisi = (s, i) => `<span class="tm${m.skor && m.st === "selesai" && m.skor[i] < m.skor[1 - i] ? " takluk" : ""}">${lencana(m, s)}<strong>${esc(m[s])}</strong><small>${pc(m.p[i * 2])}</small><b>${m.skor ? m.skor[i] : "–"}</b></span>`;
-  return `<details class="panel rwb${hidup ? " hidup" : ""}" data-id="${esc(m.id)}" ${klub(m)}><summary><span class="wk"><b>${jam(d)}</b><small>${LIGA[m.lg]}</small><span class="hasil${hidup ? " main" : ""}">${st}</span></span><span class="dl">${sisi("home", 0)}${sisi("away", 1)}</span>${sel}</summary>
-  <div class="lj">${barP(m.p)}<p>Peluang model: ${esc(m.home)} ${pc(m.p[0])}, seri ${pc(m.p[1])}, ${esc(m.away)} ${pc(m.p[2])}.${m.stat ? ` Statistik tim saja: ${esc(m.home)} ${pc(m.stat[0])}, seri ${pc(m.stat[1])}, ${esc(m.away)} ${pc(m.stat[2])}.` : ""}</p><p>Dihitung ${waktu(m.waktu)} WIB${semuaPeta(m.id) ? ` · <a href="#/m/${esc(m.id)}">Lihat analisa laga</a>` : ""}</p></div></details>`;
+  return `<details class="panel rwb" data-id="${esc(m.id)}" ${klub(m)}><summary><span class="wk"><b>${jam(d)}</b><small>${LIGA[m.lg]}</small><span class="hasil">${st}</span></span><span class="dl">${sisi("home", 0)}${sisi("away", 1)}</span>${sel}</summary>
+  <div class="lj">${barP(m.p)}<p>Peluang model: ${esc(m.home)} ${pc(m.p[0])}, seri ${pc(m.p[1])}, ${esc(m.away)} ${pc(m.p[2])}.${m.stat ? ` Statistik tim saja: ${esc(m.home)} ${pc(m.stat[0])}, seri ${pc(m.stat[1])}, ${esc(m.away)} ${pc(m.stat[2])}.` : ""}</p><p>Dihitung ${waktu(m.waktu)} WIB${semuaPeta(m.id) ? ` · <a href="${Alamat.laga(semuaPeta(m.id))}">Lihat analisa laga</a>` : ""}</p></div></details>`;
 };
+// arsip prediksi dan skor terbaru; dipakai halaman Riwayat dan Live
+async function ambilW(k, diam) {
+  if (!W && !diam) isi.innerHTML = MUAT;
+  const [a, b] = await Promise.all([api("/api/riwayat"), api("/api/skor").catch(() => null)]);
+  if (TJ.pick) for (const m of Object.values(a.laga || {})) for (const q of Object.values(m.pick)) q.pick = TJ.pick(m, q);
+  W = a; SK = b || { skor: SK.skor, lengkap: false }; Live.tanda(mulaiW()); return Alamat.kini() === k;
+}
+const mulaiW = () => Object.values(W.laga || {}).filter(m => new Date(m.start) <= Date.now()).map(m => {
+  const s = SK.skor[m.id]; if (m.skor) return { ...m, st: "selesai" }; if (m.batal) return { ...m, st: "batal" };
+  return s ? { ...m, st: s.st, menit: s.menit, live: s.live, skor: s.h == null ? null : [s.h, s.a] } : { ...m, st: "tunggu" };
+});
+// skor diperbarui tiap menit selama ada laga yang mungkin masih jalan dan halaman sedang dilihat
+function ulangW(k, gambar) {
+  clearTimeout(jadwalSkor); jadwalSkor = setTimeout(async function ulang() {
+    if (document.hidden) { jadwalSkor = setTimeout(ulang, 15000); return; }
+    if (mulaiW().some(Live.hidup)) { const b = await api("/api/skor").catch(() => null); if (Alamat.kini() !== k) return; SK = b || { skor: SK.skor, lengkap: false }; Live.tanda(mulaiW()); }
+    gambar();
+  }, 60000);
+}
+async function live(ambil) {
+  if (ambil && !await ambilW("live")) return;
+  const L = mulaiW(); Live.catat(L); Live.gambar(L, SK.lengkap); ulangW("live", live);
+}
 async function riwayat(ambil) {
-  if (ambil) {
-    if (!W) isi.innerHTML = MUAT;
-    const [a, b] = await Promise.all([api("/api/riwayat"), api("/api/skor").catch(() => null)]);
-    if (TJ.pick) for (const m of Object.values(a.laga || {})) for (const q of Object.values(m.pick)) q.pick = TJ.pick(m, q);
-    W = a; SK = b || { skor: SK.skor, lengkap: false }; if (location.hash !== "#/riwayat") return;
-  }
-  const semuaW = Object.values(W.laga || {}).filter(m => new Date(m.start) <= Date.now()).map(m => {
-    const s = SK.skor[m.id]; if (m.skor) return { ...m, st: "selesai" }; if (m.batal) return { ...m, st: "batal" };
-    return s ? { ...m, st: s.st, menit: s.menit, skor: s.h == null ? null : [s.h, s.a] } : { ...m, st: "tunggu" };
-  });
+  if (ambil && !await ambilW("riwayat")) return;
+  const semuaW = mulaiW().filter(m => !Live.hidup(m));      // yang masih jalan ada di halaman Live
   const pilihW = (hasil, x) => Riwayat.saring(semuaW, { ...sarW, hasil: hasil && sarW.jenis + hasil, ...x }, LIGA);
-  const L = pilihW(sarW.hasil).sort((a, b) => (b.st === "main") - (a.st === "main") || b.start.localeCompare(a.start) || a.home.localeCompare(b.home));
+  const L = pilihW(sarW.hasil).sort((a, b) => b.start.localeCompare(a.start) || a.home.localeCompare(b.home));
   const selesai = Riwayat.saring(semuaW, { ...sarW, cari: "", status: "", hasil: "" }, LIGA).filter(m => m.st === "selesai" && m.skor), ada = Object.keys(LIGA).filter(l => semuaW.some(m => m.lg === l) || l === sarW.lg);
   // kotak filter dibuat sekali dan tidak ikut digambar ulang, supaya ketikan & papan ketik HP tidak terputus
   const opsi = o => o.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
@@ -240,7 +254,7 @@ async function riwayat(ambil) {
     isi.innerHTML = `<div class="alat rwy rwP">${kepalaW("riwayat", "Riwayat prediksi", "Prediksi dikunci sebelum laga mulai dan tidak diubah lagi. Yang meleset tetap ditampilkan.")}<div class="rlT" id="wRel" role="group" aria-label="Liga"></div><div class="jnP j4 j2" id="wJenis" role="group" aria-label="Benar atau meleset dilihat dari"></div>
     <div class="atP"><div class="wkP"><h3>Waktu laga</h3><div role="group" aria-label="Waktu laga">${[["1", "24 jam"], ["7", "7 hari"], ["30", "30 hari"], ["0", "Semua"]].map(([k, t]) => `<button data-hw="${k}"><b>${t}</b><small></small></button>`).join("")}</div></div>
     <div class="hsW"><h3>Hasil prediksi</h3><div role="group" aria-label="Hasil prediksi">${HASIL_W.map(([v, t]) => `<button data-hasil="${v}"><b></b><small>${t}</small></button>`).join("")}</div></div>
-    <div class="crW"><label class="cr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5"/></svg><input id="wCari" type="search" placeholder="Cari tim" aria-label="Cari tim" autocomplete="off" enterkeyhint="search"></label><label class="ph"><small>Status</small><select id="wStatus" aria-label="Status laga">${opsi([["", "Semua status"], ["main", "Sedang main"], ["selesai", "Selesai"], ["tunggu", "Menunggu skor"], ["batal", "Ditunda / batal"]])}</select></label></div></div><div id="wRingkas"></div><div id="wHasil"></div></div>`;
+    <div class="crW"><label class="cr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5"/></svg><input id="wCari" type="search" placeholder="Cari tim" aria-label="Cari tim" autocomplete="off" enterkeyhint="search"></label><label class="ph"><small>Status</small><select id="wStatus" aria-label="Status laga">${opsi([["", "Semua status"], ["selesai", "Selesai"], ["tunggu", "Menunggu skor"], ["batal", "Ditunda / batal"]])}</select></label></div></div><div id="wRingkas"></div><div id="wHasil"></div></div>`;
     for (const [i, k] of FILTER_W) $(i).oninput = e => { sarW[k] = e.target.value; riwayat(); };
     isi.querySelector(".rwP").onclick = e => { const b = e.target.closest("[data-filter],[data-hasil],[data-jw],[data-lgw],[data-hw]"); if (!b) return; const d = b.dataset;
       if (d.filter) sarW = d.filter === "waktu" ? { ...sarW, hari: "0" } : { ...SARW0 }; else for (const [k, v] of [["hasil", d.hasil], ["jenis", d.jw], ["lg", d.lgw], ["hari", d.hw]]) if (v != null) sarW[k] = v;
@@ -257,44 +271,40 @@ async function riwayat(ambil) {
   let h = `<div class="jdl"><span role="status">${L.length} laga</span>${aktif ? `<button class="tautan" data-filter="hapus">Hapus filter</button>` : ""}</div>`;
   if (SK.lengkap === false) h += `<p class="awas">Sebagian skor belum bisa diambil. Prediksinya tetap tersimpan.</p>`;
   if (!L.length) h += `<p class="kosong">${aktif ? "Tidak ada laga yang cocok." : "Belum ada laga yang sudah mulai di pilihan ini."}${lain ? `<br><br><button class="btn" data-filter="waktu">Lihat ${lain} laga di waktu lain</button>` : ""}</p>`;
-  const G = new Map(); for (const m of L) { const k = m.st === "main" ? "Sedang main" : fHari.format(new Date(m.start)); G.has(k) ? G.get(k).push(m) : G.set(k, [m]); }
+  const G = new Map(); for (const m of L) { const k = fHari.format(new Date(m.start)); G.has(k) ? G.get(k).push(m) : G.set(k, [m]); }
   for (const [k, M] of G) { const N = M.filter(m => m.st === "selesai" && m.skor && m.pick[sarW.jenis]), B = N.filter(m => Riwayat.nilai(m.pick[sarW.jenis], ...m.skor) > 0).length; h += `<h2>${k}${N.length && !sarW.hasil ? `<small>${B} dari ${N.length} benar</small>` : ""}</h2>${M.map(barisW).join("")}`; }
   const buka = new Set([...isi.querySelectorAll(".rwb[open]")].map(e => e.dataset.id)), fokus = document.activeElement?.closest?.(".rwb")?.dataset.id;
   $("wHasil").innerHTML = h + (L.length ? `<p class="catat">Ketuk satu laga untuk rinciannya. Perkiraan jumlah gol dicatat mulai 27 Desember 2026.</p>` : "");
   isi.querySelectorAll(".rwb").forEach(e => { if (buka.has(e.dataset.id)) e.open = true; if (fokus === e.dataset.id) e.firstElementChild.focus({ preventScroll: true }); });
-  // skor diperbarui tiap menit selama ada laga yang mungkin masih jalan dan halaman sedang dilihat
-  clearTimeout(jadwalSkor);
-  if (semuaW.some(m => m.st === "main" || (m.st !== "selesai" && m.st !== "batal" && umur(m.start) < 4))) jadwalSkor = setTimeout(async function ulang() {
-    if (document.hidden) { jadwalSkor = setTimeout(ulang, 15000); return; }
-    const b = await api("/api/skor").catch(() => null); if (location.hash !== "#/riwayat") return;
-    SK = b || { skor: SK.skor, lengkap: false }; riwayat();
-  }, 60000);
+  ulangW("riwayat", riwayat);
 }
 
 const kunciQ = q => `${q.mk}|${q.garis}`;
 const semuaPeta = id => { for (const l of Object.values(D.liga)) { const m = l.matches.find(x => x.id === id); if (m) return m; } };
 
 function rute(tetap) {
-  const al = /^#\/([a-z]+)(.*)$/.exec(location.hash); if (al && Object.hasOwn(ALAMAT, al[1])) return location.replace(`#/${ALAMAT[al[1]]}${al[2]}`);
-  const h = location.hash; document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("aktif", a.dataset.nav === (h === "#/rapor" || h === "#/riwayat" ? "riwayat" : /^#\/(pencari|simulasi|tim)/.exec(h)?.[1] || (/^#\/(laga|m\/)/.test(h) ? "match" : ""))));
-  clearTimeout(jadwalSkor); if (!/^#\/laga/.test(h)) $("belakang").innerHTML = ""; if (/^#\/(rapor|riwayat|pencari|tim|simulasi)$/.test(h)) { $("belakang").innerHTML = ""; Stadion.pasang(""); } const lama = hLama; hLama = h; const kini = () => location.hash === h, tampilkan = () => { if (kini() && tetap !== true) Gerak.masuk(isi); };
-  if (h === "#/rapor" || h === "#/riwayat") { (h === "#/rapor" ? rapor() : riwayat(true)).then(tampilkan).catch(gagal); if (tetap !== true) scrollTo(0, 0); return; }
-  const idM = x => x?.startsWith("#/m/") ? decodeURIComponent(x.slice(4)) : "", kembali = !!idM(lama) && /^#\/(laga|pencari)$/.test(h) && h === asalDaftar;
+  // tautan yang masih memakai kode laga diganti dengan nama timnya
+  const kode = /^(laga|simulasi)\/(.+)$/.exec(Alamat.kini()), mk = kode && semuaPeta(kode[2]); if (mk) return Alamat.buka(Alamat.ke(`${kode[1]}/${mk.slug}`), true);
+  const h = Alamat.kini(); document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("aktif", a.dataset.nav === (h === "rapor" || h === "riwayat" ? "riwayat" : /^(live|pencari|simulasi|tim)/.exec(h)?.[1] || (/^laga/.test(h) ? "match" : ""))));
+  clearTimeout(jadwalSkor); if (h !== "laga") $("belakang").innerHTML = ""; if (/^(rapor|riwayat|live|pencari|tim|simulasi)$/.test(h)) { $("belakang").innerHTML = ""; Stadion.pasang(""); } const lama = hLama; hLama = h; const kini = () => Alamat.kini() === h, tampilkan = () => { if (kini() && tetap !== true) Gerak.masuk(isi); };
+  if (h === "rapor" || h === "riwayat" || h === "live") { (h === "rapor" ? rapor() : h === "live" ? live(true) : riwayat(true)).then(tampilkan).catch(gagal); if (tetap !== true) scrollTo(0, 0); return; }
+  const idM = x => x?.startsWith("laga/") ? Alamat.id(x.slice(5)) : "", kembali = !!idM(lama) && /^(laga|pencari)$/.test(h) && h === asalDaftar;
   const gambar = () => {
     if (!kini()) return;                         // sudah pindah lagi sebelum sempat digambar
-    if (idM(h)) kartu(idM(h)); else if (h === "#/laga") daftar(); else if (h === "#/pencari") pencari(); else if (h === "#/tim") dataTim(); else if (h === "#/simulasi") papanSim(); else if (h.startsWith("#/simulasi/")) simulasi(decodeURIComponent(h.slice(11))); else depan();
+    if (idM(h)) kartu(idM(h)); else if (h === "laga") daftar(); else if (h === "pencari") pencari(); else if (h === "tim") { dataTim(); ambilW("tim", true).then(ya => { if (ya) { segarT(); ulangW("tim", segarT); } }).catch(() => { }); } else if (h === "simulasi") papanSim(); else if (h.startsWith("simulasi/")) simulasi(Alamat.id(h.slice(9))); else depan();
     if (tetap !== true) { scrollTo(0, kembali ? posDaftar : 0); if (!kembali) Gerak.masuk(isi); }
   };
   if (tetap === true || lama == null || dariPanggung) gambar(); else Gerak.pindah(gambar, idM(h) || idM(lama)); dariPanggung = false;
 }
 let hLama = null, posDaftar = 0, dariPanggung = false, asalDaftar = "";
-isi.addEventListener("click", e => { const a = e.target.closest("a[data-m]"); if (a) { posDaftar = scrollY; asalDaftar = location.hash; dariPanggung = "terbang" in a.dataset; } });
+isi.addEventListener("click", e => { const a = e.target.closest("a[data-m]"); if (a) { posDaftar = scrollY; asalDaftar = Alamat.kini(); dariPanggung = "terbang" in a.dataset; } });
 const gagal = x => { isi.innerHTML = `<p class="kosong">${esc(x.message)}<br><br><button class="btn" id="ulang">Coba lagi</button></p>`; $("ulang").onclick = mulai; };
-addEventListener("hashchange", () => { if (D) rute(); });      // sebelum data siap, mulai() yang menggambar alamat terakhir
+addEventListener("pindah", () => { if (D) rute(); });      // sebelum data siap, mulai() yang menggambar alamat terakhir
 const pasang = () => {
+  Alamat.namai(Object.values(D.liga).flatMap(l => l.matches));
   LIGA = { ...D.nama, ...TJ.nama }; for (const t of Object.values(D.tim)) for (const x of t.tren || []) x.teks = TJ.tren[x.teks] || x.teks;
   if (TJ.pick) for (const l of Object.values(D.liga)) for (const m of l.matches) for (const q of m.garis) q.pick = TJ.pick(m, q);
 };
 Gerak.pasang(isi);
-async function mulai() { try { D = await api("/api/data"); pasang(); rute(); } catch (x) { gagal(x); } }
+async function mulai() { try { D = await api("/api/data"); pasang(); rute(); if (!/^(live|riwayat)$/.test(Alamat.kini())) api("/api/skor").then(b => Live.tanda(Object.values(b.skor))).catch(() => { }); } catch (x) { gagal(x); } }
 addEventListener("DOMContentLoaded", mulai);

@@ -48,7 +48,7 @@ const Favorit = (() => {
     laga: m => F.has(`${m.lg}|${m.home}`) || F.has(`${m.lg}|${m.away}`),
     ganti(k) { F.has(k) ? F.delete(k) : F.add(k); try { localStorage.setItem("timfav", JSON.stringify([...F])); } catch { } },
     tombol: k => `<button class="fvT" data-fv="${esc(k)}" aria-pressed="${F.has(k)}">${BINTANG}${F.has(k) ? T[2] : T[1]}</button>`,
-    kosong: () => `<div class="kosong">${F.size ? T[5] : T[3]}<br><br><a class="btn" href="#/tim">${T[4]}</a></div>`
+    kosong: () => `<div class="kosong">${F.size ? T[5] : T[3]}<br><br><a class="btn" href="${Alamat.ke("tim")}">${T[4]}</a></div>`
   };
 })();
 // ganti <select> bawaan browser dengan menu sendiri. Nilainya tetap di <select>, jadi pemakainya tidak berubah
@@ -64,3 +64,50 @@ Gambar.pilihan = akar => akar.querySelectorAll(".ph select").forEach(s => {
   M.onkeydown = e => { const X = [...M.children], i = X.indexOf(document.activeElement), j = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: X.length - 1 }[e.key]; if (e.key === "Escape") { buka(false); b.focus({ preventScroll: true }); } else if (j != null) { e.preventDefault(); X[(j + X.length) % X.length].focus(); } };
   w.addEventListener("focusout", e => { if (!w.contains(e.relatedTarget)) buka(false); }); buka(false); s.selaras();
 });
+// jam main di Pencari: angka besar di tiap baris, dan pilihan jam yang mengikuti hari dan liga yang dipilih
+Gambar.jamQ = m => { const d = new Date(m.start); return `<time class="jmQ" datetime="${esc(m.start)}"><b>${jam(d)}</b><small>${fPdk.format(d)}</small></time>`; };
+Gambar.jamAda = L => [...new Set(L.map(m => jam(new Date(m.start))))].sort();
+Gambar.saringJam = (e, J, pilih, hitung) => {
+  const T = Gambar.EN ? ["Kick-off", "Any time", n => `${n} ${n === 1 ? "match" : "matches"}`] : ["Jam main (WIB)", "Semua jam", n => `${n} laga`], h = `<h3>${T[0]}</h3><div role="group" aria-label="${T[0]}">${["", ...J].map(k => { const n = hitung(k); return `<button data-jq="${k}" class="${n ? "" : "nol"}" aria-pressed="${k === pilih}">${Gambar.jamK(k, T[1])}<small>${T[2](n)}</small></button>`; }).join("")}</div>`;
+  if (e.isiLama === h) return; const f = e.contains(document.activeElement) ? document.activeElement.dataset.jq : null, g = e.lastElementChild?.scrollLeft || 0;
+  e.innerHTML = h; e.isiLama = h; e.lastElementChild.scrollLeft = g; if (f != null) e.querySelector(`[data-jq="${f}"]`)?.focus({ preventScroll: true });
+};
+// Pencari: satu laga satu kartu. Yang tampil pilihan teratas menurut urutan yang dipakai, sisanya jadi kotak-kotak menurut jenisnya
+Gambar.terbuka = new Set();
+Gambar.nLaga = n => Gambar.EN ? `${n} ${n === 1 ? "match" : "matches"}` : `${n} laga`;
+Gambar.perLaga = X => { const G = new Map(); for (const x of X) G.has(x.m.id) ? G.get(x.m.id).push(x) : G.set(x.m.id, [x]); return [...G.values()]; };
+Gambar.jenisQ = q => ({ 1: "hasil", X: "hasil", 2: "hasil", over: "gol", under: "gol", btts: "btts" })[q.mk] || "tim";
+Gambar.judulQ = Gambar.EN ? { hasil: "Match result", gol: "Total goals", tim: "Win/draw", btts: "Both teams score" } : { hasil: "Hasil laga", gol: "Jumlah gol", tim: "Menang/seri", btts: "Dua tim gol" };
+Gambar.ikonQ = {
+  hasil: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4.5c0 3 1.500 4.500 3.800 4.800M16 5h3.500c0 3-1.500 4.500-3.800 4.800M12 13v4M8.500 20h7M10 17h4"/></svg>`,
+  gol: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 8.200l3.600 2.600-1.400 4.200H9.800l-1.400-4.200zM12 3.500v4.700M20 10l-4.400.8M17 19l-2.800-4M7 19l2.800-4M4 10l4.400.8"/></svg>`,
+  tim: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l7 2.500v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6zM9 12l2.200 2.200L15.200 10"/></svg>`,
+  btts: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4.500"/><circle cx="16" cy="12" r="4.500"/></svg>`
+};
+// satu kotak: lambang tim atau panah gol, cincin peluang, catatan masa lalu, dan 10 laga terakhir
+Gambar.ubinQ = ({ m, q, r }, p, info, id, simpan, tombol) => {
+  const t = Alat.tim(q), T = Gambar.EN ? ["Head to head", "This season", "Last 10", "Save"] : ["Pertemuan", "Musim ini", "10 laga", "Simpan"], maks = Math.max(1, ...r.batang.map(x => Math.abs(x[0])));
+  const sisi = t || { 1: "home", 2: "away" }[q.mk], ik = sisi ? lencana(m, sisi) : q.mk === "over" || q.mk === "under" ? `<span class="ubA ${q.mk}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${q.mk === "over" ? "M12 19V5M6 11l6-6 6 6" : "M12 5v14M6 13l6 6 6-6"}"/></svg></span>` : `<span class="dua">${lencana(m, "home")}${lencana(m, "away")}</span>`;
+  const c = (n, x) => `<span><small>${n}</small><b class="${x.n ? x.r >= .6 ? "naik" : x.r < .4 ? "turun" : "" : ""}">${x.n ? pc(x.r) : "–"}</b></span>`;
+  return `<article class="ubQ${p >= .5 ? " kuatQ" : ""}"><header>${ik}<strong>${esc(q.pick)}</strong><span class="ubR" style="--p:${(p * 100).toFixed(1)}"><b>${pc(p)}</b></span></header>
+  <div class="ubI">${info}${c(T[0], r.h2h)}${c(T[1], r.mus)}</div>
+  <footer><span class="ubL"><small>${T[2]} <b class="${r.l10.r >= .6 ? "naik" : ""}">${r.l10.n ? pc(r.l10.r) : "–"}</b></small><span class="g10 lb" role="img" aria-label="${r.l10.x}/${r.l10.n}">${r.batang.map(([v, d]) => `<u class="${d > 0 ? "o" : d < 0 ? "x" : ""}" style="height:${12 + Math.abs(v) / maks * 88}%"></u>`).join("")}</span></span><button class="bt" data-bt="${esc(id)}" aria-pressed="${simpan}" aria-label="${esc(`${T[3]} ${q.pick}, ${m.home} vs ${m.away}`)}">${BINTANG}</button>${tombol}</footer></article>`;
+};
+Gambar.grupQ = (m, baris, L, ubin, terpilih) => {
+  const ada = Gambar.terbuka.has(m.id), n = L.length, t = Gambar.EN ? (ada ? "Hide other picks" : `${n} more ${n === 1 ? "pick" : "picks"}`) : ada ? "Tutup pilihan lain" : `${n} pilihan lain`, J = ["hasil", "gol", "tim", "btts"].map(j => [j, L.filter(x => Gambar.jenisQ(x.q) === j)]).filter(x => x[1].length);
+  return `<section class="gQ${ada ? " buka" : ""}" ${klub(m)}>${baris}${n ? `<button class="gQB" data-grup="${esc(m.id)}" aria-expanded="${ada}" ${ada ? `aria-controls="gq-${esc(m.id)}"` : ""} aria-label="${esc(`${m.home} vs ${m.away}: ${t}`)}"><span class="gQI">${J.map(([j, X]) => `<span title="${Gambar.judulQ[j]}">${Gambar.ikonQ[j]}<b>${X.length}</b></span>`).join("")}</span><strong>${t}</strong>${terpilih && !ada ? `<i>✓</i>` : ""}<em><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></em></button>` : ""}
+  ${n && ada ? `<div class="gQL" id="gq-${esc(m.id)}">${J.map(([j, X]) => `<section><h3>${Gambar.ikonQ[j]}${Gambar.judulQ[j]}</h3><div>${X.map(ubin).join("")}</div></section>`).join("")}</div>` : ""}</section>`;
+};
+// lembar kalender untuk pilihan hari; tanpa tanggal = kotak sepekan
+// pasangan Gambar.kal untuk jam main: bentuk sama, isinya jam dan jarum yang menunjuk jam itu
+Gambar.jamK = (k, t) => {
+  const muka = (j, m, c) => `<svg viewBox="0 0 24 24" class="${c}" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 12V7" transform="rotate(${j * 30 + m / 2} 12 12)"/><path d="M12 12V5" class="mn" transform="rotate(${m * 6} 12 12)"/></svg>`;
+  if (!k) return `<span class="klQ jmK"><i>${t}</i>${muka(10, 10, "bsr")}</span>`;
+  const [j, m] = k.split(/[:.]/).map(Number), w = Gambar.EN ? ["Night", "Morning", "Afternoon", "Evening"] : ["Dini hari", "Pagi", "Siang", "Malam"];
+  return `<span class="klQ jmK"><i>${w[j < 5 ? 0 : j < 11 ? 1 : j < 18 ? 2 : 3]}</i><b>${k}</b>${muka(j, m, "")}</span>`;
+};
+Gambar.kal = (k, t) => {
+  if (!k) return `<span class="klQ smK"><i>${t}</i><span aria-hidden="true">${"<u></u>".repeat(12)}</span></span>`;
+  const d = new Date(k + "T12:00:00"), f = o => new Intl.DateTimeFormat(Gambar.EN ? "en-GB" : "id-ID", o).format(d);
+  return `<span class="klQ"><i>${k === kunciHari(Date.now()) ? Gambar.EN ? "Today" : "Hari ini" : f({ weekday: "short" })}</i><b>${d.getDate()}</b><em>${f({ month: "short" })}</em></span>`;
+};
