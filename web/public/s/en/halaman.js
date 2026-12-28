@@ -151,8 +151,22 @@ const urutT = (L, x, k) => { const a = KOLT[k][2], V = L.map(y => y[k]).filter(v
 const duoT = n => ({ lg: dt.lg, home: n, away: n });
 // popup satu laga dari 5 laga terakhir (dibuka dari huruf M/S/K di tabel dan profil)
 const formT = (t, n) => { const L = t.l5.slice(-5); return L.map((l, i) => `<button class="f ${l.h}" data-lm="${i}" data-nm="${esc(n)}" aria-haspopup="dialog" aria-label="${esc(`${n} ${l.skor} ${klubCsv(dt.lg, l.lawan)[1]}`)}">${HU[l.h]}</button>`).join(""); };
+// satu laga dilihat dari tuan rumah: H dan A = [nama, logo, gol]
+function laga5(n, i) {
+  const L = D.tim[`${dt.lg}|${n}`].l5.slice(-5), l = L[i], w = klubCsv(dt.lg, l.lawan), [a, b] = l.skor.split("-"), kiri = [n, lencana(duoT(n), "home"), a], kanan = [w[1], logoCsv(dt.lg, l.lawan), b];
+  return { L, l, w, H: l.kd ? kiri : kanan, A: l.kd ? kanan : kiri };
+}
+// ringkasan kecil saat kursor (atau tombol Tab) ada di huruf; di layar sentuh langsung popup lengkap
+const tutupTip = () => { if ($("tipM")) $("tipM").hidden = true; };
+function tipLaga(b) {
+  let e = $("tipM"); const { l, H, A } = laga5(b.dataset.nm, +b.dataset.lm);
+  if (!e) { e = document.createElement("div"); e.id = "tipM"; e.setAttribute("aria-hidden", "true"); document.body.append(e); addEventListener("scroll", tutupTip, { passive: true, capture: true }); addEventListener("hashchange", tutupTip); addEventListener("keydown", x => { if (x.key === "Escape") tutupTip(); }); }
+  e.innerHTML = `<small>${fUtc.format(new Date(l.tgl))}</small>${[H, A].map(([n, g, s], k) => `<p class="${+s > +[A, H][k][2] ? "unggul" : ""}">${g}<span>${esc(n)}</span><b>${s}</b></p>`).join("")}`;
+  e.hidden = false; const r = b.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight, atas = r.top - h - 10 > 70, x = Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, r.left + r.width / 2 - w / 2));
+  e.style.left = `${x}px`; e.style.top = `${atas ? r.top - h - 10 : r.bottom + 10}px`; e.classList.toggle("bwh", !atas); e.style.setProperty("--x", `${r.left + r.width / 2 - x}px`);
+}
 function bukaLaga(n, i) {
-  let d = $("dlM"); const t = D.tim[`${dt.lg}|${n}`], L = t.l5.slice(-5), l = L[i], w = klubCsv(dt.lg, l.lawan), [a, b] = l.skor.split("-"), kiri = [n, lencana(duoT(n), "home"), a], kanan = [w[1], logoCsv(dt.lg, l.lawan), b], [H, A] = l.kd ? [kiri, kanan] : [kanan, kiri];
+  tutupTip(); let d = $("dlM"); const { L, l, w, H, A } = laga5(n, i);
   if (!d) {
     d = document.createElement("dialog"); d.id = "dlM"; d.setAttribute("aria-labelledby", "lmJ"); document.body.append(d);
     d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-tutup]")) d.close(); }); addEventListener("hashchange", () => { if (d.open) d.close(); });
@@ -201,7 +215,10 @@ function dataTim() {
   isi.querySelectorAll("[data-lgt]").forEach(b => b.onclick = () => ulang({ lg: b.dataset.lgt, tim: "", teks: "" }, `[data-lgt="${b.dataset.lgt}"]`));
   isi.querySelectorAll("[data-bg]").forEach(b => b.onclick = () => ulang({ bagian: b.dataset.bg }, `[data-bg="${b.dataset.bg}"]`));
   isi.querySelectorAll("[data-kt]").forEach(b => b.onclick = () => { const k = b.dataset.kt; ulang({ naik: dt.k === k ? !dt.naik : k === "nama" || KOLT[k][2] < 0, k }, `[data-kt="${k}"]`); });
-  isi.querySelectorAll("[data-lm]").forEach(b => b.onclick = () => bukaLaga(b.dataset.nm, +b.dataset.lm));
+  isi.querySelectorAll("[data-lm]").forEach(b => {
+    b.onclick = () => bukaLaga(b.dataset.nm, +b.dataset.lm); b.onpointerenter = e => { if (e.pointerType === "mouse") tipLaga(b); }; b.onpointerleave = tutupTip;
+    b.onfocus = () => { if (b.matches(":focus-visible")) tipLaga(b); }; b.onblur = tutupTip;
+  });
   isi.querySelectorAll("[data-tm]").forEach(b => b.onclick = () => { const g = "gulir" in b.dataset; ulang({ tim: b.dataset.tm }, `${g ? ".tt" : ".ptT"} [data-tm="${CSS.escape(b.dataset.tm)}"]`); if (g) isi.querySelector(".pgT").scrollIntoView({ block: "start", behavior: Gerak.diam.matches ? "auto" : "smooth" }); });
 }
 
