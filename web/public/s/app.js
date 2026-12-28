@@ -35,8 +35,8 @@ const unggul = m => { const i = m.p.indexOf(Math.max(...m.p)); return { i, p: m.
 const BINTANG = `<svg class="bintang" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg>`;
 const infoP = m => { const [t, p] = golP(m); return `<footer><span>Seri <b>${pc(m.p[1])}</b></span><span class="tk">${t} <b>${pc(p)}</b></span></footer>`; };
 function panelKuat(m) {
-  const u = unggul(m), [t, p] = golP(m), n = Math.round(u.p * 10);
-  return `<section class="kuat"><h2>${BINTANG}Hasil paling mungkin</h2><div class="r"><strong>${esc(u.teks)}</strong><b class="hit">${pc(u.p)}</b></div><div class="yakin"><i><u style="width:${u.p * 100}%"></u></i></div><p>Kira-kira ${n} dari 10 laga seperti ini berakhir begitu.${u.p < .45 ? " Laga ini cukup seimbang." : ""}</p><small>Jumlah gol condong ke ${t} (${pc(p)}). Skor yang paling mungkin ${m.skor[0][0]}-${m.skor[0][1]}.</small></section>`;
+  const u = unggul(m), [t, p] = golP(m);
+  return `<section class="kuat"><h2>${BINTANG}Hasil paling mungkin</h2><div class="r"><strong>${esc(u.teks)}</strong><b class="hit">${pc(u.p)}</b></div>${Gambar.sepuluh(u.p)}<small>Jumlah gol condong ke ${t} (${pc(p)}). Skor yang paling mungkin ${m.skor[0][0]}-${m.skor[0][1]}.</small></section>`;
 }
 const semua = () => Object.values(D.liga).flatMap(l => l.matches).filter(m => new Date(m.start) > Date.now()).sort((a, b) => a.start.localeCompare(b.start) || a.lg.localeCompare(b.lg) || a.home.localeCompare(b.home));
 const PEKAN = 7 * 864e5, kunciHari = d => new Date(+new Date(d) + 7 * 36e5).toISOString().slice(0, 10);
@@ -122,7 +122,7 @@ function klubCsv(lg, csv) {
 }
 function logoCsv(lg, csv) { const [l, n] = klubCsv(lg, csv); return lencana({ lg: l, home: n, away: n }, "home"); }
 function lima(t, nama, sisi, aktif, lg) {
-  const L = t.l5.slice(-5).reverse(), dua = v => v ? `<b>${v[0]}</b><i>${v[1]}</i>` : "<b>–</b>";
+  const L = t.l5.slice(-5).reverse(), dua = v => v ? `<b>${v[0]}</b><i>${v[1]}</i><s style="--r:${+v[0] + +v[1] ? +v[0] / (+v[0] + +v[1]) * 100 : 0}%"></s>` : "<b>–</b>";
   const rata = k => { const x = L.map(l => l.st?.[k]).filter(Boolean); return x.length ? [0, 1].map(i => des(x.reduce((s, v) => s + v[i], 0) / x.length, 1)) : null; };
   const baris = l => {
     const S = ST5.filter(([k]) => l.st?.[k]), f = (k, x) => k === "xg" ? des(x) : x;
@@ -131,7 +131,6 @@ function lima(t, nama, sisi, aktif, lg) {
   };
   return `<div class="l5" data-l5="${sisi}" ${aktif ? "" : "hidden"}><div class="kpl"><span>Lawan</span><span>Tembakan</span><span>Tepat sasaran</span><span>Corner</span></div>${L.map(baris).join("")}<div class="rt"><span>Rata-rata</span>${["sh", "sot", "ck"].map(k => `<span class="n">${dua(rata(k))}</span>`).join("")}</div></div>`;
 }
-const rek = r => `M${r.m} S${r.s} K${r.k}`;
 
 function kartu(id) {
   let L = tampil(), i = L.findIndex(m => m.id === id);
@@ -139,7 +138,7 @@ function kartu(id) {
   if (i < 0) { const m = semuaPeta(id); if (m) { L = [m]; i = 0; } }                        // sudah mulai: prediksi terakhir sebelum kickoff
   if (i < 0) { isi.innerHTML = `<p class="kosong">Laga ini sudah mulai atau tidak ada lagi.<br><br><a class="btn" href="#/laga">Kembali ke daftar</a></p>`; $("belakang").innerHTML = ""; Stadion.pasang(""); return; }
   const m = L[i], d = new Date(m.start), mulai = d <= Date.now(), H = tim(m, "home"), A = tim(m, "away"), kh = esc(kode(m, "home")), ka = esc(kode(m, "away")), hn = esc(m.home), an = esc(m.away), pasang = !!(H && A);
-  const dua = (x, y) => `<p><span class="kd">${kh}</span> <b>${x}</b> · <span class="kd">${ka}</span> <b>${y}</b></p>`, z = x => x == null ? "–" : des(x);
+  
   const q0 = unggul(m), LK = [["Membaca angka pasar", `${m.sumber} sumber`], ["Memperkirakan gol", `${des(m.lh)} – ${des(m.la)}`], ["Menghitung peluang", `${pc(m.p[0])} / ${pc(m.p[1])} / ${pc(m.p[2])}`], ["Mencari skor teratas", `${m.skor[0][0]}-${m.skor[0][1]}`]];
   $("belakang").innerHTML = "";
   let h = `<article class="detail laga" ${klub(m)}><section class="hero"><i class="pindai" aria-hidden="true"></i><div class="judul"><p class="kick"><img src="/s/logo/liga_${m.lg}.png" alt="">${LIGA[m.lg]}<span>${fHari.format(d)}, ${jam(d)} WIB</span></p><h1>${lencana(m, "home")}<span>${hn}</span><em>vs</em>${lencana(m, "away")}<span>${an}</span></h1></div><div class="slot"></div>
@@ -147,36 +146,22 @@ function kartu(id) {
   <div class="geser"><a class="${i ? "" : "mati"}" href="#/m/${esc(L[i - 1]?.id || id)}">‹ Sebelumnya</a><a href="#/laga">Daftar laga</a><a class="${i < L.length - 1 ? "" : "mati"}" href="#/m/${esc(L[i + 1]?.id || id)}">Berikutnya ›</a></div>${mulai ? `<p class="awas">Laga ini sudah mulai. Prediksi di bawah adalah yang terakhir sebelum laga. <a href="#/riwayat">Lihat skor di Riwayat</a></p>` : ""}`;
   if (!mulai && umur(m.waktu) > 24) h += `<p class="awas">Peluang ini dihitung ${waktu(m.waktu)} WIB, sudah lebih dari 24 jam.</p>`;
   h += `<div class="kolom"><div>${panelKuat(m)}`; let k2 = "";
-  if (pasang) k2 += `<div class="fakta panel"><div><span>Peluang gol / laga*</span>${dua(z(H.l10.xg), z(A.l10.xg))}</div><div><span>Kandang / tandang</span>${dua(rek(H.kandang), rek(A.tandang))}</div>
-  <div><span>5 terakhir</span><p class="lima"><span><i class="kd">${kh}</i>${form(H)}</span><span><i class="kd">${ka}</i>${form(A)}</span></p></div></div><p class="catat">M menang, S seri, K kalah. *Rata-rata gol yang seharusnya tercipta dari tembakan mereka (xG).</p>`;
+  if (pasang) k2 += Gambar.adu(m, H, A) + Gambar.rekor(m, H, A);
   if (pasang) k2 += `<h2>5 laga terakhir <small>liga saja, ketuk laga untuk lengkapnya</small></h2><div class="panel pl5"><div class="tab dua5" role="group" aria-label="Pilih tim">${[["home", hn], ["away", an]].map(([s, n], k) => `<button data-tim5="${s}" aria-pressed="${!k}">${lencana(m, s)}<span>${n}</span></button>`).join("")}</div>${lima(H, m.home, "home", true, m.lg)}${lima(A, m.away, "away", false, m.lg)}</div><p class="catat">Angka besar milik tim itu, angka kecil milik lawannya. Laga piala tidak termasuk. Data liga ini sampai ${fTgl.format(new Date(Object.entries(D.tim).filter(([k]) => k.startsWith(m.lg + "|")).map(([, t]) => t.akhir).sort().at(-1)))}, jadi laga yang lebih baru belum masuk.</p>`;
-  h += `<h2>Siapa yang menang? <small>dihitung ${waktu(m.waktu)} WIB</small></h2><div class="tiga peluang">${[`${hn} menang`, "Seri", `${an} menang`].map((t, k) => `<div class="panel${m.p[k] === Math.max(...m.p) ? " unggul" : ""}"><b class="hit">${pc(m.p[k])}</b><small>${t}</small></div>`).join("")}</div>
+  h += `<h2>Siapa yang menang? <small>dihitung ${waktu(m.waktu)} WIB</small></h2>${Gambar.menang(m)}
+  <h2>${Gambar.EN ? "How many goals?" : "Berapa gol?"}</h2>${Gambar.totalGol(m)}
   <h2>Skor paling mungkin</h2><div><div class="panel"><div class="bdr" style="margin-bottom:9px">Peluang tiap skor <small class="kd" style="margin-left:auto">rata-rata gol ${des(m.lh)} – ${des(m.la)}</small></div><div class="skor">${m.skor.map(s => `<div><small>${pc(s[2])}</small><i class="balok" style="height:${(s[2] / Math.max(...m.skor.map(x => x[2])) * 96).toFixed(1)}px"></i><b>${s[0]}-${s[1]}</b></div>`).join("")}</div></div></div>
   <p class="catat">Peluang disarikan dari angka pasar (odds) ${m.sumber} sumber. Statistik tim di halaman ini hanya pembanding, tidak ikut dihitung.</p>`;
   const g = [...(D.gerak[m.id] || [])]; if (!g.length || new Date(m.waktu) - new Date(g.at(-1)[0]) > 6e4) g.push([m.waktu, ...m.p, m.lh + m.la]);
   if (g.length > 1) {
-    const [a, b] = [g[0], g.at(-1)], br = (n, k) => { const s = Math.round((b[k] - a[k]) * 1000) / 10; return `<tr><td>${n}</td><td>${pc(a[k], 1)}</td><td><b>${pc(b[k], 1)}</b></td><td>${s > 0 ? "▲ +" : s < 0 ? "▼ " : ""}${des(s, 1)}</td></tr>`; };
-    h += `<h2>Perubahan peluang</h2><div class="panel"><table class="grk"><tr><th>Peluang</th><th>${waktu(a[0])}</th><th>${waktu(b[0])}</th><th>Naik / turun</th></tr>${br(hn, 1)}${br("Seri", 2)}${br(an, 3)}<tr><td>Perkiraan gol</td><td>${des(a[4])}</td><td><b>${des(b[4])}</b></td><td>${b[4] > a[4] ? "▲ +" : b[4] < a[4] ? "▼ " : ""}${des(b[4] - a[4])}</td></tr></table></div>`;
+    h += `<h2>Perubahan peluang</h2>${Gambar.gerak(g, m)}`;
   }
-  const baris = (j, k, p, t = true) => {
-    const x = (n, r, c) => `<div class="jl ${c}">${n}<i><u style="width:${r * 100}%"></u></i></div>`;
-    return `<div class="bar"><p>${j}<small>${t ? `${kh} ${H.l10[k]}/${H.l10.n} · ${ka} ${A.l10[k]}/${A.l10.n}` : `Model ${pc(p)}`}</small></p>${t ? x(kh, H.l10[k] / H.l10.n, "") + x(ka, A.l10[k] / A.l10.n, "a") : ""}${x("Model", p, "mo")}</div>`;
-  };
   if (pasang) {
-    const T = [["home", H], ["away", A]].flatMap(([s, t]) => t.tren.slice(0, 1).map(x => ({ ...x, s }))).sort((a, b) => b.n - a.n), t0 = T[0], t1 = T[1];
-    if (t0) k2 += `<h2>Tren teratas <small>10 laga liga terakhir</small></h2><div class="panel biru"><div class="tren"><span>${esc(m[t0.s])} ${t0.teks}</span><b>${t0.n}/${t0.dari}</b></div><p>${T.map(t => `<b>${esc(m[t.s])}</b>: ${t.teks} di ${t.n} dari ${t.dari} laga terakhir.`).join("<br>")}</p></div>`;
-    k2 += `<h2>Hasil <small>10 laga liga terakhir</small></h2><div class="tiga"><div class="panel"><b>${H.l10.m}/${H.l10.n}</b><small>${hn} menang</small></div><div class="panel"><b>SERI</b><small>${kh} ${H.l10.s}/${H.l10.n}<br>${ka} ${A.l10.s}/${A.l10.n}</small></div><div class="panel"><b>${A.l10.m}/${A.l10.n}</b><small>${an} menang</small></div></div>`;
+    k2 += Gambar.tren(m, [["home", H], ["away", A]].flatMap(([s, t]) => t.tren.slice(0, 1).map(x => ({ ...x, s }))).sort((a, b) => b.n - a.n));
   }
-  h += `<h2>Gol dan kedua tim cetak gol</h2>${baris("2 gol atau lebih", "o15", m.over["1.5"], pasang)}${baris("3 gol atau lebih", "o25", m.over["2.5"], pasang)}${baris("4 gol atau lebih", "o35", m.over["3.5"], pasang)}${baris("Kedua tim cetak gol", "btts", m.btts, pasang)}<p class="catat">${pasang ? `${kh} dan ${ka}: 10 laga liga terakhir. Model: peluang untuk laga ini. ` : ""}Garis tegak = 50%. Untuk "kedua tim cetak gol", angka model biasanya sekitar 2% terlalu rendah.</p>`;
-  if (pasang) {
-    const ktk = (j, k, f) => `<div class="panel kiri"><small>${j}</small><p><span class="kd">${kh}</span><b>${H.l10[k] == null ? "–" : f(H.l10[k])}</b></p><p><span class="kd">${ka}</span><b>${A.l10[k] == null ? "–" : f(A.l10[k])}</b></p></div>`;
-    k2 += `<h2>Tembakan <small>10 laga liga terakhir</small></h2><div class="tiga">${ktk("Peluang gol / laga", "xg", des)}${ktk("Tembakan", "sh", String)}${ktk("Tepat sasaran", "sot", String)}</div><h2>Performa</h2>`;
-    for (const [s, t, v, n] of [["home", H, H.kandang, "Kandang"], ["away", A, A.tandang, "Tandang"]]) {
-      const pt = t.l5.reduce((x, y) => x + { M: 3, S: 1, K: 0 }[y.h], 0);
-      k2 += `<div class="panel"><div class="bdr">${lencana(m, s)}${esc(m[s])}<span>${form(t)}</span><span class="pt">${pt} POIN</span></div><p class="catat">${n}, ${v.n} terakhir: <b>${v.m}M ${v.s}S ${v.k}K</b>, mencetak ${z(v.gf)}, kebobolan ${z(v.ga)} per laga.<br>Laga terakhir di data: ${fTgl.format(new Date(t.akhir))}.</p></div>`;
-    }
-    k2 += `<p class="catat">Hanya laga liga (termasuk musim lalu bila perlu), piala tidak dihitung. Tren dan performa hanya untuk bahan pertimbangan, tidak ikut dihitung di peluang.</p>`;
-  } else k2 += `<p class="catat">Data performa salah satu tim belum ada, jadi performanya tidak ditampilkan.</p>`;
+  h += Gambar.gol(m, H, A);
+  if (pasang) k2 += Gambar.catatan();
+  else k2 += `<p class="catat">Data performa salah satu tim belum ada, jadi performanya tidak ditampilkan.</p>`;
   h += `<button class="btn polos unduh" id="unduh">Unduh kartu untuk X (bahasa Inggris)</button><p class="catat" id="unduhGagal" role="status"></p>`;
   isi.innerHTML = h + `</div><div>${k2}</div></div></article>`; Stadion.pasang("lapangan", isi.querySelector(".laga")); Gerak.langkah(isi.querySelector(".hero"), $("lewati"));
   isi.querySelectorAll("[data-tim5]").forEach(b => b.onclick = () => {

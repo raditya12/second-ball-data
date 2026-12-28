@@ -40,8 +40,8 @@ const unggul = m => { const i = m.p.indexOf(Math.max(...m.p)); return { i, p: m.
 const BINTANG = `<svg class="bintang" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg>`;
 const infoP = m => { const [t, p] = golP(m); return `<footer><span>Draw <b>${pc(m.p[1])}</b></span><span class="tk">${t} <b>${pc(p)}</b></span></footer>`; };
 function panelKuat(m) {
-  const u = unggul(m), [t, p] = golP(m), n = Math.round(u.p * 10);
-  return `<section class="kuat"><h2>${BINTANG}Most likely result</h2><div class="r"><strong>${esc(u.teks)}</strong><b class="hit">${pc(u.p)}</b></div><div class="yakin"><i><u style="width:${u.p * 100}%"></u></i></div><p>Roughly ${n} in 10 matches like this end that way.${u.p < .45 ? " This one is fairly even." : ""}</p><small>Goals lean towards ${t} (${pc(p)}). The most likely score is ${m.skor[0][0]}-${m.skor[0][1]}.</small></section>`;
+  const u = unggul(m), [t, p] = golP(m);
+  return `<section class="kuat"><h2>${BINTANG}Most likely result</h2><div class="r"><strong>${esc(u.teks)}</strong><b class="hit">${pc(u.p)}</b></div>${Gambar.sepuluh(u.p)}<small>Goals lean towards ${t} (${pc(p)}). The most likely score is ${m.skor[0][0]}-${m.skor[0][1]}.</small></section>`;
 }
 const semua = () => Object.values(D.liga).flatMap(l => l.matches).filter(m => new Date(m.start) > Date.now()).sort((a, b) => a.start.localeCompare(b.start) || a.lg.localeCompare(b.lg) || a.home.localeCompare(b.home));
 const PEKAN = 7 * 864e5, kunciHari = d => { const x = new Date(d); return [x.getFullYear(), x.getMonth() + 1, x.getDate()].map(n => String(n).padStart(2, "0")).join("-"); };
@@ -127,7 +127,7 @@ function klubCsv(lg, csv) {
 }
 function logoCsv(lg, csv) { const [l, n] = klubCsv(lg, csv); return lencana({ lg: l, home: n, away: n }, "home"); }
 function lima(t, nama, sisi, aktif, lg) {
-  const L = t.l5.slice(-5).reverse(), dua = v => v ? `<b>${v[0]}</b><i>${v[1]}</i>` : "<b>–</b>";
+  const L = t.l5.slice(-5).reverse(), dua = v => v ? `<b>${v[0]}</b><i>${v[1]}</i><s style="--r:${+v[0] + +v[1] ? +v[0] / (+v[0] + +v[1]) * 100 : 0}%"></s>` : "<b>–</b>";
   const rata = k => { const x = L.map(l => l.st?.[k]).filter(Boolean); return x.length ? [0, 1].map(i => des(x.reduce((s, v) => s + v[i], 0) / x.length, 1)) : null; };
   const baris = l => {
     const S = ST5.filter(([k]) => l.st?.[k]), f = (k, x) => k === "xg" ? des(x) : x;
@@ -136,7 +136,6 @@ function lima(t, nama, sisi, aktif, lg) {
   };
   return `<div class="l5" data-l5="${sisi}" ${aktif ? "" : "hidden"}><div class="kpl"><span>Opponent</span><span>Shots</span><span>On target</span><span>Corners</span></div>${L.map(baris).join("")}<div class="rt"><span>Average</span>${["sh", "sot", "ck"].map(k => `<span class="n">${dua(rata(k))}</span>`).join("")}</div></div>`;
 }
-const rek = r => `W${r.m} D${r.s} L${r.k}`;
 
 function kartu(id) {
   let L = tampil(), i = L.findIndex(m => m.id === id);
@@ -144,7 +143,7 @@ function kartu(id) {
   if (i < 0) { const m = semuaPeta(id); if (m) { L = [m]; i = 0; } }                        // sudah mulai: prediksi terakhir sebelum kickoff
   if (i < 0) { isi.innerHTML = `<p class="kosong">This match has started or is no longer listed.<br><br><a class="btn" href="#/matches">Back to the list</a></p>`; $("belakang").innerHTML = ""; Stadion.pasang(""); return; }
   const m = L[i], d = new Date(m.start), mulai = d <= Date.now(), H = tim(m, "home"), A = tim(m, "away"), kh = esc(kode(m, "home")), ka = esc(kode(m, "away")), hn = esc(m.home), an = esc(m.away), pasang = !!(H && A);
-  const dua = (x, y) => `<p><span class="kd">${kh}</span> <b>${x}</b> · <span class="kd">${ka}</span> <b>${y}</b></p>`, z = x => x == null ? "–" : des(x);
+  
   const q0 = unggul(m), LK = [["Reading market prices", jm(m.sumber, "source")], ["Estimating goals", `${des(m.lh)} – ${des(m.la)}`], ["Working out the chances", `${pc(m.p[0])} / ${pc(m.p[1])} / ${pc(m.p[2])}`], ["Finding the top score", `${m.skor[0][0]}-${m.skor[0][1]}`]];
   $("belakang").innerHTML = "";
   let h = `<article class="detail laga" ${klub(m)}><section class="hero"><i class="pindai" aria-hidden="true"></i><div class="judul"><p class="kick"><img src="/s/logo/liga_${m.lg}.png" alt="">${LIGA[m.lg]}<span>${fHari.format(d)}, ${jam(d)}</span></p><h1>${lencana(m, "home")}<span>${hn}</span><em>vs</em>${lencana(m, "away")}<span>${an}</span></h1></div><div class="slot"></div>
@@ -152,36 +151,22 @@ function kartu(id) {
   <div class="geser"><a class="${i ? "" : "mati"}" href="#/m/${esc(L[i - 1]?.id || id)}">‹ Previous</a><a href="#/matches">All matches</a><a class="${i < L.length - 1 ? "" : "mati"}" href="#/m/${esc(L[i + 1]?.id || id)}">Next ›</a></div>${mulai ? `<p class="awas">This match has started. The forecast below is the last one before kick-off. <a href="#/history">See the score in History</a></p>` : ""}`;
   if (!mulai && umur(m.waktu) > 24) h += `<p class="awas">These chances were worked out on ${waktu(m.waktu)}, more than 24 hours ago.</p>`;
   h += `<div class="kolom"><div>${panelKuat(m)}`; let k2 = "";
-  if (pasang) k2 += `<div class="fakta panel"><div><span>xG per match*</span>${dua(z(H.l10.xg), z(A.l10.xg))}</div><div><span>Home / away</span>${dua(rek(H.kandang), rek(A.tandang))}</div>
-  <div><span>Last 5</span><p class="lima"><span><i class="kd">${kh}</i>${form(H)}</span><span><i class="kd">${ka}</i>${form(A)}</span></p></div></div><p class="catat">W win, D draw, L loss. *Expected goals (xG): the goals their shots would normally produce.</p>`;
+  if (pasang) k2 += Gambar.adu(m, H, A) + Gambar.rekor(m, H, A);
   if (pasang) k2 += `<h2>Last 5 matches <small>league only, tap a match for full stats</small></h2><div class="panel pl5"><div class="tab dua5" role="group" aria-label="Pick a team">${[["home", hn], ["away", an]].map(([s, n], k) => `<button data-tim5="${s}" aria-pressed="${!k}">${lencana(m, s)}<span>${n}</span></button>`).join("")}</div>${lima(H, m.home, "home", true, m.lg)}${lima(A, m.away, "away", false, m.lg)}</div><p class="catat">Large numbers belong to the team, small ones to the opponent. Cup matches are not included. Data for this league runs to ${fUtc.format(new Date(Object.entries(D.tim).filter(([k]) => k.startsWith(m.lg + "|")).map(([, t]) => t.akhir).sort().at(-1)))}, so newer matches are not in yet.</p>`;
-  h += `<h2>Who wins? <small>worked out ${waktu(m.waktu)}</small></h2><div class="tiga peluang">${[`${hn} win`, "Draw", `${an} win`].map((t, k) => `<div class="panel${m.p[k] === Math.max(...m.p) ? " unggul" : ""}"><b class="hit">${pc(m.p[k])}</b><small>${t}</small></div>`).join("")}</div>
+  h += `<h2>Who wins? <small>worked out ${waktu(m.waktu)}</small></h2>${Gambar.menang(m)}
+  <h2>${Gambar.EN ? "How many goals?" : "Berapa gol?"}</h2>${Gambar.totalGol(m)}
   <h2>Most likely scores</h2><div><div class="panel"><div class="bdr" style="margin-bottom:9px">Chance of each score <small class="kd" style="margin-left:auto">average goals ${des(m.lh)} – ${des(m.la)}</small></div><div class="skor">${m.skor.map(s => `<div><small>${pc(s[2])}</small><i class="balok" style="height:${(s[2] / Math.max(...m.skor.map(x => x[2])) * 96).toFixed(1)}px"></i><b>${s[0]}-${s[1]}</b></div>`).join("")}</div></div></div>
   <p class="catat">Chances are distilled from market prices (odds) across ${jm(m.sumber, "source")}. The team stats on this page are for comparison only and are not part of the calculation.</p>`;
   const g = [...(D.gerak[m.id] || [])]; if (!g.length || new Date(m.waktu) - new Date(g.at(-1)[0]) > 6e4) g.push([m.waktu, ...m.p, m.lh + m.la]);
   if (g.length > 1) {
-    const [a, b] = [g[0], g.at(-1)], br = (n, k) => { const s = Math.round((b[k] - a[k]) * 1000) / 10; return `<tr><td>${n}</td><td>${pc(a[k], 1)}</td><td><b>${pc(b[k], 1)}</b></td><td>${s > 0 ? "▲ +" : s < 0 ? "▼ " : ""}${des(s, 1)}</td></tr>`; };
-    h += `<h2>How the chances moved</h2><div class="panel"><table class="grk"><tr><th>Chance</th><th>${waktu(a[0])}</th><th>${waktu(b[0])}</th><th>Change</th></tr>${br(hn, 1)}${br("Draw", 2)}${br(an, 3)}<tr><td>Expected goals</td><td>${des(a[4])}</td><td><b>${des(b[4])}</b></td><td>${b[4] > a[4] ? "▲ +" : b[4] < a[4] ? "▼ " : ""}${des(b[4] - a[4])}</td></tr></table></div>`;
+    h += `<h2>How the chances moved</h2>${Gambar.gerak(g, m)}`;
   }
-  const baris = (j, k, p, t = true) => {
-    const x = (n, r, c) => `<div class="jl ${c}">${n}<i><u style="width:${r * 100}%"></u></i></div>`;
-    return `<div class="bar"><p>${j}<small>${t ? `${kh} ${H.l10[k]}/${H.l10.n} · ${ka} ${A.l10[k]}/${A.l10.n}` : `Model ${pc(p)}`}</small></p>${t ? x(kh, H.l10[k] / H.l10.n, "") + x(ka, A.l10[k] / A.l10.n, "a") : ""}${x("Model", p, "mo")}</div>`;
-  };
   if (pasang) {
-    const T = [["home", H], ["away", A]].flatMap(([s, t]) => t.tren.slice(0, 1).map(x => ({ ...x, s }))).sort((a, b) => b.n - a.n), t0 = T[0], t1 = T[1];
-    if (t0) k2 += `<h2>Top trends <small>last 10 league matches</small></h2><div class="panel biru"><div class="tren"><span>${esc(m[t0.s])} ${t0.teks}</span><b>${t0.n}/${t0.dari}</b></div><p>${T.map(t => `<b>${esc(m[t.s])}</b>: ${t.teks} in ${t.n} of the last ${t.dari} matches.`).join("<br>")}</p></div>`;
-    k2 += `<h2>Results <small>last 10 league matches</small></h2><div class="tiga"><div class="panel"><b>${H.l10.m}/${H.l10.n}</b><small>${hn} wins</small></div><div class="panel"><b>DRAWS</b><small>${kh} ${H.l10.s}/${H.l10.n}<br>${ka} ${A.l10.s}/${A.l10.n}</small></div><div class="panel"><b>${A.l10.m}/${A.l10.n}</b><small>${an} wins</small></div></div>`;
+    k2 += Gambar.tren(m, [["home", H], ["away", A]].flatMap(([s, t]) => t.tren.slice(0, 1).map(x => ({ ...x, s }))).sort((a, b) => b.n - a.n));
   }
-  h += `<h2>Goals and both teams to score</h2>${baris("2 or more goals", "o15", m.over["1.5"], pasang)}${baris("3 or more goals", "o25", m.over["2.5"], pasang)}${baris("4 or more goals", "o35", m.over["3.5"], pasang)}${baris("Both teams score", "btts", m.btts, pasang)}<p class="catat">${pasang ? `${kh} and ${ka}: last 10 league matches. Model: the chance for this match. ` : ""}Vertical line = 50%. For "both teams score", the model usually runs about 2% too low.</p>`;
-  if (pasang) {
-    const ktk = (j, k, f) => `<div class="panel kiri"><small>${j}</small><p><span class="kd">${kh}</span><b>${H.l10[k] == null ? "–" : f(H.l10[k])}</b></p><p><span class="kd">${ka}</span><b>${A.l10[k] == null ? "–" : f(A.l10[k])}</b></p></div>`;
-    k2 += `<h2>Shooting <small>last 10 league matches</small></h2><div class="tiga">${ktk("xG per match", "xg", des)}${ktk("Shots", "sh", String)}${ktk("On target", "sot", String)}</div><h2>Form</h2>`;
-    for (const [s, t, v, n] of [["home", H, H.kandang, "Home"], ["away", A, A.tandang, "Away"]]) {
-      const pt = t.l5.reduce((x, y) => x + { M: 3, S: 1, K: 0 }[y.h], 0);
-      k2 += `<div class="panel"><div class="bdr">${lencana(m, s)}${esc(m[s])}<span>${form(t)}</span><span class="pt">${jm(pt, "point").toUpperCase()}</span></div><p class="catat">${n}, last ${v.n}: <b>${v.m}W ${v.s}D ${v.k}L</b>, scoring ${z(v.gf)} and conceding ${z(v.ga)} per match.<br>Latest match in the data: ${fUtc.format(new Date(t.akhir))}.</p></div>`;
-    }
-    k2 += `<p class="catat">League matches only (including last season where needed), no cups. Trends and form are background, not part of the chances.</p>`;
-  } else k2 += `<p class="catat">Form data is missing for one of the teams, so it is not shown.</p>`;
+  h += Gambar.gol(m, H, A);
+  if (pasang) k2 += Gambar.catatan();
+  else k2 += `<p class="catat">Form data is missing for one of the teams, so it is not shown.</p>`;
   h += `<button class="btn polos unduh" id="unduh">Download image</button><p class="catat" id="unduhGagal" role="status"></p>`;
   isi.innerHTML = h + `</div><div>${k2}</div></div></article>`; Stadion.pasang("lapangan", isi.querySelector(".laga")); Gerak.langkah(isi.querySelector(".hero"), $("lewati"));
   isi.querySelectorAll("[data-tim5]").forEach(b => b.onclick = () => {

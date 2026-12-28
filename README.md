@@ -11,11 +11,13 @@ Football statistics, match chances and simulations for 12 European leagues, in E
 | Page | What you get |
 |---|---|
 | Matches | Win, draw and loss chances for every match of the week, by league and day, with live scores |
-| Match analysis | Every goal line, the most likely scores, recent form and head to head |
+| Match analysis | The chances drawn as a split pitch, total goals and likely scores, how the chances moved, and a side-by-side of both teams |
 | Finder | Search an outcome, set a minimum chance, and see how often it happened over the last 10 matches, this season and past meetings |
 | Simulator | Draw scores from the model's own chances, per league or for a single match in 3D |
 | Teams | Goals, xG, shots, corners and cards for the season, last 10, home or away. Hover a recent result for the score, click it for the full match |
 | History | Forecasts locked before kick-off and compared with the final score, misses included |
+
+![Match analysis](docs/match.png)
 
 | Matches | Teams |
 |---|---|

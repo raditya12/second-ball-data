@@ -18,7 +18,7 @@ APP = RUTE + [("#/rapor", "#/accuracy"),
 ('new Date(k + "T05:00:00Z")','new Date(k + "T12:00:00")'),
 ('fJam.format(d).replace(".", ":")','fJam.format(d)'),
 ('fPdk.format(d).split(",")[0]','fHr.format(d)'),
-('fTgl.format(new Date(l.tgl))','fUtc.format(new Date(l.tgl))'),('fTgl.format(new Date(t.akhir))','fUtc.format(new Date(t.akhir))'),
+('fTgl.format(new Date(l.tgl))','fUtc.format(new Date(l.tgl))'),
 ('${fTgl.format(new Date(Object.entries(D.tim)','${fUtc.format(new Date(Object.entries(D.tim)'),
 (" WIB",""),
 ('throw Error(d.galat || `Server menjawab ${r.status}`)','throw Error({ 404: "There is no data yet. Please check back later.", 503: "The data can\'t be read right now. Please try again shortly." }[r.status] || `The server answered with code ${r.status}.`)'),
@@ -27,7 +27,6 @@ APP = RUTE + [("#/rapor", "#/accuracy"),
 ('"Berakhir seri"','"Draw"'),('} menang` }; };','} win` }; };'),
 ("<span>Seri <b>","<span>Draw <b>"),
 ("Hasil paling mungkin","Most likely result"),
-('Kira-kira ${n} dari 10 laga seperti ini berakhir begitu.${u.p < .45 ? " Laga ini cukup seimbang." : ""}','Roughly ${n} in 10 matches like this end that way.${u.p < .45 ? " This one is fairly even." : ""}'),
 ("Jumlah gol condong ke ${t} (${pc(p)}). Skor yang paling mungkin","Goals lean towards ${t} (${pc(p)}). The most likely score is"),
 ("dari ${t.g10.length} laga terakhir berisi 3 gol atau lebih","of the last ${t.g10.length} matches had 3 or more goals"),
 ("Belum ada laga sepekan ini","No matches this week yet"),
@@ -48,51 +47,38 @@ APP = RUTE + [("#/rapor", "#/accuracy"),
 ('"Tembakan"], ["sot", "Tepat sasaran"], ["ck", "Corner"], ["xg", "Peluang gol (xG)"], ["fl", "Pelanggaran"], ["kk", "Kartu kuning"], ["km", "Kartu merah"]','"Shots"], ["sot", "Shots on target"], ["ck", "Corners"], ["xg", "Expected goals (xG)"], ["fl", "Fouls"], ["kk", "Yellow cards"], ["km", "Red cards"]'),
 ('<span class="f ${l.h}">${l.h}</span>','<span class="f ${l.h}">${HU[l.h]}</span>'),('l.kd ? "kandang" : "tandang"','l.kd ? "home" : "away"'),
 ("Statistik laga ini belum ada.","No stats for this match yet."),("<span>Lawan</span><span>Tembakan</span><span>Tepat sasaran</span><span>Corner</span>","<span>Opponent</span><span>Shots</span><span>On target</span><span>Corners</span>"),("<span>Rata-rata</span>","<span>Average</span>"),
-("`M${r.m} S${r.s} K${r.k}`","`W${r.m} D${r.s} L${r.k}`"),
 ("Laga ini sudah mulai atau tidak ada lagi.","This match has started or is no longer listed."),("Kembali ke daftar","Back to the list"),
 ('["Membaca angka pasar", `${m.sumber} sumber`], ["Memperkirakan gol"','["Reading market prices", jm(m.sumber, "source")], ["Estimating goals"'),('"Menghitung peluang"','"Working out the chances"'),('"Mencari skor teratas"','"Finding the top score"'),
 ("Cara model membaca laga ini","How the model reads this match"),("<span>Paling mungkin<strong>","<span>Most likely<strong>"),("Lewati animasi","Skip animation"),
 ("‹ Sebelumnya","‹ Previous"),("Daftar laga","All matches"),("Berikutnya ›","Next ›"),
 ("Laga ini sudah mulai. Prediksi di bawah adalah yang terakhir sebelum laga.","This match has started. The forecast below is the last one before kick-off."),("Lihat skor di Riwayat","See the score in History"),
 ("Peluang ini dihitung ${waktu(m.waktu)}, sudah lebih dari 24 jam.","These chances were worked out on ${waktu(m.waktu)}, more than 24 hours ago."),
-("Peluang gol / laga*","xG per match*"),("Kandang / tandang","Home / away"),("<span>5 terakhir</span>","<span>Last 5</span>"),
-("M menang, S seri, K kalah. *Rata-rata gol yang seharusnya tercipta dari tembakan mereka (xG).","W win, D draw, L loss. *Expected goals (xG): the goals their shots would normally produce."),
 ("5 laga terakhir <small>liga saja, ketuk laga untuk lengkapnya","Last 5 matches <small>league only, tap a match for full stats"),('aria-label="Pilih tim"','aria-label="Pick a team"'),
 ("Angka besar milik tim itu, angka kecil milik lawannya. Laga piala tidak termasuk. Data liga ini sampai ${","Large numbers belong to the team, small ones to the opponent. Cup matches are not included. Data for this league runs to ${"),(", jadi laga yang lebih baru belum masuk.",", so newer matches are not in yet."),
-("Siapa yang menang? <small>dihitung ${","Who wins? <small>worked out ${"),('[`${hn} menang`, "Seri", `${an} menang`]','[`${hn} win`, "Draw", `${an} win`]'),
+("Siapa yang menang? <small>dihitung ${","Who wins? <small>worked out ${"),
 ("Skor paling mungkin</h2>","Most likely scores</h2>"),("Peluang tiap skor <small","Chance of each score <small"),(">rata-rata gol ${",">average goals ${"),
 ("Peluang disarikan dari angka pasar (odds) ${m.sumber} sumber. Statistik tim di halaman ini hanya pembanding, tidak ikut dihitung.",'Chances are distilled from market prices (odds) across ${jm(m.sumber, "source")}. The team stats on this page are for comparison only and are not part of the calculation.'),
-("Perubahan peluang</h2>","How the chances moved</h2>"),("<th>Peluang</th><th>${","<th>Chance</th><th>${"),("Naik / turun","Change"),('br("Seri", 2)','br("Draw", 2)'),("<td>Perkiraan gol</td>","<td>Expected goals</td>"),
-("Tren teratas <small>10 laga liga terakhir","Top trends <small>last 10 league matches"),("${t.teks} di ${t.n} dari ${t.dari} laga terakhir.","${t.teks} in ${t.n} of the last ${t.dari} matches."),
-("<h2>Hasil <small>10 laga liga terakhir","<h2>Results <small>last 10 league matches"),("<small>${hn} menang</small>","<small>${hn} wins</small>"),("<small>${an} menang</small>","<small>${an} wins</small>"),("<b>SERI</b>","<b>DRAWS</b>"),
-("Gol dan kedua tim cetak gol","Goals and both teams to score"),('"2 gol atau lebih"','"2 or more goals"'),('baris("3 gol atau lebih"','baris("3 or more goals"'),('"4 gol atau lebih"','"4 or more goals"'),('"Kedua tim cetak gol"','"Both teams score"'),
-("${kh} dan ${ka}: 10 laga liga terakhir. Model: peluang untuk laga ini. ","${kh} and ${ka}: last 10 league matches. Model: the chance for this match. "),('Garis tegak = 50%. Untuk "kedua tim cetak gol", angka model biasanya sekitar 2% terlalu rendah.','Vertical line = 50%. For "both teams score", the model usually runs about 2% too low.'),
-("Tembakan <small>10 laga liga terakhir","Shooting <small>last 10 league matches"),('ktk("Peluang gol / laga"','ktk("xG per match"'),('ktk("Tembakan"','ktk("Shots"'),('ktk("Tepat sasaran"','ktk("On target"'),("<h2>Performa</h2>","<h2>Form</h2>"),
-('H.kandang, "Kandang"]','H.kandang, "Home"]'),('A.tandang, "Tandang"]','A.tandang, "Away"]'),("${pt} POIN",'${jm(pt, "point").toUpperCase()}'),
-("${n}, ${v.n} terakhir: <b>${v.m}M ${v.s}S ${v.k}K</b>, mencetak ${z(v.gf)}, kebobolan ${z(v.ga)} per laga.<br>Laga terakhir di data:","${n}, last ${v.n}: <b>${v.m}W ${v.s}D ${v.k}L</b>, scoring ${z(v.gf)} and conceding ${z(v.ga)} per match.<br>Latest match in the data:"),
-("Hanya laga liga (termasuk musim lalu bila perlu), piala tidak dihitung. Tren dan performa hanya untuk bahan pertimbangan, tidak ikut dihitung di peluang.","League matches only (including last season where needed), no cups. Trends and form are background, not part of the chances."),
+("Perubahan peluang</h2>","How the chances moved</h2>"),
+
+
+
+
+
+
 ("Data performa salah satu tim belum ada, jadi performanya tidak ditampilkan.","Form data is missing for one of the teams, so it is not shown."),
 ("Unduh kartu untuk X (bahasa Inggris)","Download image"),("Membuat gambar…","Creating image…"),("Kartu gagal dibuat. Periksa internet, lalu coba lagi.","The image could not be created. Check your connection and try again."),
 ('["M", "Benar"] : ["K", "Meleset"]','["M", "Correct"] : ["K", "Missed"]'),
 ("Kata model (%)","Model says (%)"),("Kenyataannya (%)","What happened (%)"),('"Selisih gol" : "Jumlah gol"}: model ${pc(x.p, 1)}, nyata ${','"Goal difference" : "Total goals"}: model ${pc(x.p, 1)}, actual ${'),("Grafik kalibrasi: titik dekat garis putus-putus berarti peluang model akurat","Calibration chart: dots near the dashed line mean the model's chances are accurate"),("</i>Selisih gol<","</i>Goal difference<"),("</i>Jumlah gol<","</i>Total goals<"),
-
-
 ('["riwayat", "Per laga"], ["rapor", "Akurasi"]','["history", "By match"], ["accuracy", "Accuracy"]'),
 ('["menang", "Hasil laga"], ["gol", "Jumlah gol"]','["menang", "Match result"], ["gol", "Total goals"]'),('[["", "Semua"], ["+", "Benar"], ["-", "Meleset"]]','[["", "All"], ["+", "Correct"], ["-", "Missed"]]'),
-
 ('placeholder="Cari tim"', 'placeholder="Search a team"'),('aria-label="Cari tim"','aria-label="Search a team"'),
 ('aria-label="Status laga"','aria-label="Match status"'),('"Semua status"','"Any status"'),('["main", "Sedang main"]','["main", "In play"]'),('["selesai", "Selesai"]','["selesai", "Finished"]'),('["tunggu", "Menunggu skor"]','["tunggu", "Awaiting score"]'),('["batal", "Ditunda / batal"]','["batal", "Postponed / cancelled"]'),('aria-label="Benar atau meleset dilihat dari"','aria-label="Judge correct or missed by"'),('aria-label="Hasil prediksi"','aria-label="Forecast outcome"'),
-
 ("Hapus filter","Clear filters"),("Sebagian skor belum bisa diambil. Prediksinya tetap tersimpan.","Some scores could not be fetched. The forecasts are still saved."),
-
 ("${des(r.p, 1)} benar","${des(r.p, 1)} correct"),
-
-
 
 ("Tidak ada laga yang cocok.","No matching matches."),("Belum ada laga yang sudah mulai di pilihan ini.","No match in this selection has started yet."),("Lihat ${lain} laga di waktu lain","See ${jm(lain)} from other dates"),
 ('? "Sedang main" : fHari','? "In play" : fHari'),('m.menit || "Main"','{ "Turun minum": "Half-time" }[m.menit] || m.menit || "Live"'),
 ("Sementara ${x[1].toLowerCase()}","${x[1]} so far"),("Statistik tim saja: ${","Team stats only: ${"),(", seri ${pc(",", draw ${pc("),
-
 ("Coba lagi</button>","Try again</button>"),
 ('h === "#/accuracy" || h === "#/history" ? "riwayat"','h === "#/accuracy" || h === "#/history" ? "history"'),
 ("/^#\\/(pencari|simulasi|tim)/","/^#\\/(finder|simulator|teams)/"),("/^#\\/(laga|m\\/)/","/^#\\/(matches|m\\/)/"),("!/^#\\/laga/","!/^#\\/matches/"),("/^#\\/(rapor|riwayat|pencari|tim|simulasi)$/","/^#\\/(accuracy|history|finder|teams|simulator)$/"),("/^#\\/(laga|pencari)$/","/^#\\/(matches|finder)$/"),
@@ -137,8 +123,6 @@ APP = RUTE + [("#/rapor", "#/accuracy"),
 ('Laga sepekan ini</h1><div', 'Matches this week</h1><div'),
 ]
 HALAMAN = RUTE + [
-
-
 
 
 
